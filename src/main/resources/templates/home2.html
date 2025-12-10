@@ -1,0 +1,3362 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>메이플 조회 메인</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <style>
+  .search-box h1 a {
+    color: inherit;        /* 부모(h1)의 색상 그대로 */
+    text-decoration: none; /* 밑줄 제거 */
+}
+    body {
+      background-color: #1c1c1c;
+      color: #eaeaea;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    h1, h2, h3, h4, h5 {
+      color: #ffd700;
+    }
+    .search-box {
+      margin: 30px auto;
+      text-align: center;
+    }
+    .search-box input[type="text"] {
+      width: 300px;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    .search-box input[type="submit"] {
+      padding: 8px 14px;
+      margin-left: 8px;
+      border-radius: 6px;
+      border: none;
+      background-color: #ffcc00;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .grade-box, .unique-box, .epic-box, .rare-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      margin-right: 6px;
+      border: 1px solid #000;
+      border-radius: 3px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      text-shadow: #444 -1px -1px 0, #444 1px -1px 0, #444 -1px 1px 0, #444 1px 1px 0;
+    }
+    .grade-box { background: rgb(119, 238, 0); }
+    .unique-box { background: rgb(248, 219, 105); }
+    .epic-box { background: rgb(128, 0, 255); }
+    .rare-box { background: rgb(0, 244, 244); }
+
+    .star-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+      margin: 0 auto 8px auto;
+    }
+    .star-row {
+      display: flex;
+      justify-content: center;
+    }
+    .star-row img {
+      width: 20px;
+      height: 20px;
+      margin-right: 2px;
+    }
+    .star-row img:nth-child(5n) {
+      margin-right: 8px;
+    }
+    /* 스탯 박스 전용 골드 스크롤바 */
+.stat-scroll-area {
+    max-height: 1200px;     /* 원하는 높이(조절 가능) */
+    overflow-y: auto;      /* 스크롤 활성화 */
+    padding-right: 10px;   /* 스크롤 때문에 내용 잘리지 않도록 */
+}
+
+/* 스크롤바 디자인 */
+.stat-scroll-area::-webkit-scrollbar {
+    width: 8px;
+}
+
+.stat-scroll-area::-webkit-scrollbar-track {
+    background: #1f1f1f;
+    border-radius: 8px;
+}
+
+.stat-scroll-area::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #FFD54F, #FFC107); /* 골드 */
+    border-radius: 8px;
+}
+
+.stat-scroll-area::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #FFEE58, #FFC107); /* 밝은 골드 */
+}
+  </style>
+ <style>
+ 	/* 스킬 관련 스타일*/
+/* ============================
+      📌 스킬 카드 전체 레이아웃
+   ============================ */
+.skill-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.skills-card {
+    padding: 20px !important;
+    border-radius: 12px;
+    border: 1px solid #666;
+
+    /* 기존보다 20% 밝게 변경 */
+    background: rgba(60, 60, 60, 0.55);  
+
+    /* 부드러운 그림자 추가 */
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* ============================
+      📌 스킬 그리드 (반응형)
+   ============================ */
+.skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(95px, 1fr));
+    gap: 20px;
+    padding: 10px 5px;
+}
+
+.skill {
+    text-align: center;
+}
+
+/* ============================
+      📌 메이플 공식 스타일 육각 타일
+   ============================ */
+.skill-tile {
+    width: 78px;
+    height: 78px;
+    background: url('/icon/skill_hex_white.png') no-repeat center center / cover;
+    position: relative;
+    margin: 0 auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: transform .15s ease-in-out;
+}
+
+.skill-tile:hover {
+    transform: scale(1.07);
+}
+
+/* ============================
+      📌 스킬 아이콘
+   ============================ */
+.skill-tile img {
+    width: 58px;
+    height: 58px;
+    border-radius: 8px;
+}
+
+/* ============================
+      📌 스킬 레벨 뱃지 (상단 우측)
+   ============================ */
+.skill-level {
+    position: absolute;
+    bottom: -6px;                 /* 아이콘 하단에 더 가깝게 */
+    left: 50%;
+    transform: translateX(-50%);
+
+    background: #000000;          /* 내부 검정 */
+    color: #ffffff;               /* 글자 흰색 */
+    padding: 1px 4px;             /* 크기 작게 */
+    font-size: 0.65rem;           /* 글자 크기 축소 */
+    font-weight: bold;
+    
+    border-radius: 4px;
+    border: 1px solid #ffffff;    /* 흰색 테두리 */
+    
+    line-height: 1;               /* 세로폭 딱 맞게 */
+    white-space: nowrap;
+}
+
+/* ============================
+      📌 스킬 이름 (2줄 말줄임)
+   ============================ */
+.skill-name {
+    margin-top: 6px;
+    font-size: 0.72rem;
+    color: #ddd;
+    line-height: 1.1;
+
+    height: 2.2em;
+    overflow: hidden;
+
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+/* ============================
+      📌 심볼 카드 (심볼도 통일 스타일 적용)
+   ============================ */
+.symbol-card {
+    background: rgba(40, 40, 40, 0.8);
+    border: 1px solid #555;
+    border-radius: 10px;
+    padding: 10px;
+    width: 150px;
+    text-align: center;
+    transition: all .15s ease-in-out;
+}
+
+.symbol-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.15);
+    border-color: #ffd700;
+}
+
+</style>
+
+<style>
+  /* 유니온 보드(단색) */
+.union-board{
+  --cols:22; --rows:20; --cell:22px; --gap:2px;
+  position:relative; display:grid;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  grid-auto-rows: var(--cell); gap:var(--gap);
+  padding:10px; border:1px solid #3b3b3b; border-radius:8px;
+  width:fit-content; margin:0 auto;
+  background:
+    radial-gradient(100% 100% at 50% 0%, rgba(255,255,255,.05), rgba(0,0,0,0) 60%),
+    #121418;
+  box-shadow:0 0 0 1px #202225 inset, 0 2px 12px rgba(0,0,0,.35);
+   flex-shrink: 0;
+}
+
+/* 칸 */
+.union-cell{
+  width:var(--cell); height:var(--cell);
+  background:#1e2227; border:1px solid #2b3138; border-radius:3px;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.6);
+}
+/* 채워진 칸 */
+.union-cell.filled{
+  background:#e2c296; border-color:#bda57f;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);
+}
+
+/* 라벨 */
+.union-label{
+  position:absolute; z-index:4;
+  font-size:13px; color:#f2f5f7; font-weight:700; letter-spacing:.2px;
+  text-shadow:0 1px 0 #000, 0 0 6px rgba(0,0,0,.65);
+  white-space:nowrap; transform:translate(-50%,-50%);
+}
+.union-label.small{ font-size:12px; font-weight:600; }
+.union-label.multiline{ white-space:pre; }
+
+/* 중앙 축(수직/수평) */
+.union-axis{
+  position:absolute; pointer-events:none; z-index:3;
+  background:rgba(255,255,255,.18); border-radius:2px;
+  box-shadow:0 0 0 1px rgba(0,0,0,.45) inset;
+}
+.union-axis.v{ width:4px; top:10px; bottom:10px; }
+.union-axis.h{ height:4px; left:10px; right:10px; }
+
+/* 중앙 박스 */
+.union-corebox{
+  position:absolute; pointer-events:none; z-index:3;
+  border:2px solid rgba(255,255,255,.12); border-radius:2px;
+}
+
+/* 지그재그 경계 (SVG) */
+.union-diag{
+  position:absolute; left:10px; top:10px; pointer-events:none; z-index:3;
+}
+.union-diag polyline{
+  fill:none; stroke:rgba(255,255,255,.18); stroke-width:4; stroke-linejoin:bevel;
+  filter:drop-shadow(0 0 1px rgba(0,0,0,.45));
+}
+/* ✅ 유니온 효과 리스트 아래로 자연스럽게 */
+.union-effect-list {
+  width: 90%;
+  margin: 20px auto 0 auto;
+  color: #ffd700;
+  text-align: left;
+  overflow: visible !important;  /* 스크롤 제거 */
+  max-height: none !important;   /* 전체 표시 */
+}
+
+/* ✅ 리스트 내 텍스트 색상 / 여백 */
+.union-effect-list ul {
+  color: #eaeaea;
+  margin-left: 20px;
+  line-height: 1.6;
+}
+
+/* ✅ 제목 강조 */
+.union-effect-list h5 {
+  color: #ffd700;
+  font-weight: bold;
+  margin-top: 10px;
+  margin-bottom: 5px;
+}
+/* 🔹 보드와 효과 리스트를 좌우로 배치 */
+.union-container {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 30px;
+  margin-top: 10px;
+}
+/* 🔹 오른쪽 리스트 */
+.union-effect-list {
+  width: 600px;
+  color: #ffd700;
+  text-align: left;
+  overflow: visible !important;
+  max-height: none !important;
+}
+</style>
+
+<!-- 유니온 아티팩트 스타일 -->
+<style>
+  /* 🔷 유니온 아티팩트 전체 카드 */
+  .artifact-card {
+    width: 230px; /* 카드 조금 더 넓게 */
+    background: rgba(120, 80, 255, 0.08);
+    border: 1px solid rgba(160, 120, 255, 0.3);
+    border-radius: 10px;
+    transition: transform 0.15s ease-in-out;
+    position: relative; /* ⭐ 별 위치 기준 */
+    padding-top: 35px; /* 별이 위로 올라가면서 이미지와 겹치지 않게 */
+  }
+
+  .artifact-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(255, 215, 0, 0.5);
+  }
+
+  /* ⭐ 별 위치 */
+  .artifact-stars {
+    position: absolute;
+    top: -6px; /* 🔼 위로 이동 */
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 2px;
+    z-index: 3;
+  }
+
+  .artifact-stars img {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* 🧊 아티팩트 아이콘 */
+  .artifact-icon {
+    margin-top: 5px;
+    width: 70px;
+    height: 70px;
+  }
+
+  /* 이름 */
+  .artifact-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #eaeaea;
+    margin-bottom: 4px;
+  }
+
+  /* 옵션 */
+  .artifact-options {
+    font-size: 12px;
+    color: #c8c8c8;
+    line-height: 1.4;
+  }
+
+  /* ⚡ 아티팩트 효과 전체 영역 */
+  .artifact-effect-box {
+    border-left: 2px solid #ffc107;
+    padding-left: 20px;
+    margin-left: 20px;
+    flex: 1;
+    align-self: stretch; /* 🔥 세로선이 전체 높이에 맞도록 */
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  /* 리스트 */
+  .artifact-effect-box ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .artifact-effect-box li {
+    line-height: 1.6;
+  }
+
+  /* 🧩 양쪽 정렬 */
+  .artifact-body {
+    display: flex;
+    align-items: stretch; /* 🔥 양쪽 높이 동일하게 맞춤 */
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+</style>
+
+ <!-- 그거 화면 바꾸는 탭 스타일 -->
+<style>
+.tab-menu {
+  background-color: #1e1e1e;
+  border-radius: 6px 6px 0 0;
+  overflow: hidden;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 10px 0;
+  background: #2a2a2a;
+  color: #ccc;
+  border: none;
+  cursor: pointer;
+  font-weight: 500;
+  transition: 0.2s;
+}
+
+.tab-btn:hover {
+  background: #3a3a3a;
+  color: #fff;
+}
+
+.tab-btn.active {
+  background: rgb(213, 213, 0);
+  color: white;
+  font-weight: 700;
+}
+
+.tab-content {
+  display: none;
+}
+
+.tab-content.active {
+  display: block;
+}
+.stat-equip-layout {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 40px;
+  flex-wrap: nowrap;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+.stat-panel {
+  flex: 0 0 35%;
+  min-width: 400px;
+  max-height: 100%; /* 높이 고정 아님 — 겹침 방지 */
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.equip-panel {
+  flex: 0 0 62%;
+  min-width: 750px;
+}
+.stat-panel .card {
+  max-height: 1150px; /* 장비 영역 기준 높이 (필요하면 조정 가능) */
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+@media (max-width: 1100px) {
+  .stat-panel, .equip-panel {
+    flex: 1 1 100%;
+  }
+}
+
+</style>
+
+<!-- ✅ 보스 섹션 스타일 -->
+<!-- ✅ 보스 섹션 스타일 (통합 완성본) -->
+<style>
+#boss-section.active {
+  display: flex;
+  justify-content: center;
+}
+
+.boss-container {
+  width: 1000px;
+  background: #1e1e1e;
+  color: white;
+  padding: 20px;
+  border-radius: 10px;
+  border: 2px solid #888;
+  margin: 30px auto;
+  box-shadow: 0 0 10px #000;
+  font-family: "Segoe UI", sans-serif;
+}
+
+/* 🔹 타이틀 */
+.boss-header {
+  background: linear-gradient(to bottom, #4c5b61, #2c3138);
+  padding: 10px;
+  font-weight: bold;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 1.1em;
+}
+
+.boss-subtitle {
+  text-align: center;
+  color: #ffe000;
+  font-weight: bold;
+  margin: 12px 0 16px;
+  font-size: 1.1em;
+}
+
+/* ✅ 좌우 레이아웃 */
+.boss-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 30px;
+}
+
+.boss-list {
+  flex: 2;
+}
+
+.boss-result {
+  flex: 1;
+  background: #1b1b1b;
+  border: 2px solid #444;
+  border-radius: 10px;
+  padding: 20px;
+  color: #ffd700;
+  text-align: center;
+  box-shadow: 0 0 10px #000;
+  height: fit-content;
+  align-self: flex-start;
+}
+
+.boss-result h3 {
+  margin-bottom: 15px;
+  color: #fff;
+}
+
+#total-sum {
+  font-size: 1.5em;
+  font-weight: bold;
+}
+
+/* ✅ 섹션 접기 */
+.boss-section-title {
+  cursor: pointer;
+  background: linear-gradient(to bottom, #c5dcff, #91b4ff);
+  padding: 10px;
+  border-radius: 6px;
+  font-weight: bold;
+  text-align: center;
+  color: #000;
+  font-size: 17px;
+  margin-top: 10px;
+  transition: 0.3s;
+}
+
+.boss-section-title:hover {
+  background: linear-gradient(to bottom, #a8c9ff, #6b98ff);
+}
+
+.boss-section-title.active {
+  background: linear-gradient(to bottom, #6b98ff, #3d68ff);
+  color: #fff;
+}
+
+/* ✅ 접히는 패널 */
+.boss-section table {
+  display: none;
+  width: 100%;
+}
+
+.boss-section.open table {
+  display: table;
+}
+
+/* ✅ 테이블 기본 스타일 */
+.boss-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #2a2a2a;
+  border: 1px solid #444;
+  table-layout: fixed; /* ✅ 셀 폭 균등 분배 */ 
+}
+
+.boss-table th {
+  background: linear-gradient(to bottom, #0056ff, #0040d0);
+  color: #fff;
+  padding: 6px;
+  border: 1px solid #555;
+  font-weight: bold;
+  text-align: center;
+}
+
+.boss-table td {
+  border: 1px solid #444;
+  padding: 5px;
+  text-align: center;
+  color: #ddd;
+  background: #1f1f1f;
+  white-space: nowrap;       /* ✅ 줄바꿈 방지 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.boss-table tr:nth-child(even) td {
+  background: #262626;
+}
+
+/* ✅ 셀 별 최소 폭 */
+.boss-table td:first-child { min-width: 110px; }
+.boss-table td:nth-child(2) { min-width: 140px; text-align: center; }
+.boss-table td.price { min-width: 100px; text-align: right; padding-right: 8px; }
+.boss-table td:last-child { width: 60px; text-align: center; }
+
+/* ✅ 난이도 select */
+td select.difficulty-select {
+  width: 85px;
+  height: 28px;
+  font-size: 13px;
+  text-align: center;
+  border-radius: 6px;
+  background-color: #2a2a2a;
+  color: #fff;
+  border: 1px solid #555;
+  outline: none;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* ✅ 선택된 보스 표시 */
+.selected-bosses {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 10px;
+  gap: 12px;
+}
+
+.selected-boss {
+  text-align: center;
+  width: 60px;
+}
+
+.selected-boss img {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  border: 2px solid #555;
+  box-shadow: 0 0 6px #000;
+  background-color: #222;
+}
+
+.selected-boss .difficulty {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: bold;
+  color: #ffd700;
+}
+td select.party-size {
+  width: 85px;
+  height: 28px;
+  font-size: 13px;
+  text-align: center;
+  border-radius: 6px;
+  background-color: #2a2a2a;
+  color: #fff;
+  border: 1px solid #555;
+  outline: none;
+  display: inline-block;
+  vertical-align: middle;
+}
+</style>
+
+<!-- 메소 시세 섹션 -->
+<style>
+/* =============================
+       📌 서버 버튼 공통 스타일
+   ============================= */
+.server-multi-group,
+.server-buttons {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* 기본 서버 버튼 */
+.server-btn,
+.server-multi-btn {
+    padding: 6px 12px;
+    background-color: #2c2c2c;
+    color: #ddd;
+    border: 1px solid #555;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all .15s ease-in-out;
+}
+
+/* hover 효과 */
+.server-btn:hover,
+.server-multi-btn:hover {
+    background-color: #3a3a3a;
+    border-color: #ffd700;
+}
+
+/* 선택된 서버 */
+.server-btn.active,
+.server-multi-btn.active {
+    background-color: #ffd700;
+    border-color: #fff;
+    color: #000;
+    font-weight: bold;
+}
+
+/* =============================
+        📌 최근 N일 버튼
+   ============================= */
+.meso-filter-group {
+    margin-top: 15px;
+    display: flex;
+    gap: 10px;
+}
+
+/* 필터 버튼 */
+.meso-filter-btn {
+    background: #2c2c2c;
+    color: #ddd;
+    border: 1px solid #555;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.15s ease-in-out;
+}
+
+/* hover */
+.meso-filter-btn:hover {
+    background: #3a3a3a;
+    border-color: #ffd700;
+    color: #fff;
+}
+
+/* 활성화(active) */
+.meso-filter-btn.active {
+    background: #ffd700;
+    color: #000;
+    font-weight: bold;
+    border-color: #ffcc00;
+}
+/* 데이터 타입 버튼 그룹 */
+.meso-type-group {
+    margin: 15px 0;
+    display: flex;
+    gap: 10px;
+}
+
+/* 어둠의 경로 / 메소마켓 버튼 */
+.meso-type-btn {
+    background: #2c2c2c;
+    color: #ddd;
+    border: 1px solid #555;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: 0.15s;
+}
+
+.meso-type-btn:hover {
+    background: #3a3a3a;
+    border-color: #ffd700;
+}
+
+.meso-type-btn.active {
+    background: #ffd700;
+    color: #000;
+    border-color: #ffcc00;
+    font-weight: bold;
+}
+</style>
+
+<!-- 랭킹 -->
+<style>
+    .ranking-card {
+        background: rgba(35, 35, 35, 0.9);
+        border: 1px solid #444;
+        border-radius: 12px;
+        padding: 18px;
+        margin-bottom: 12px;
+        transition: transform 0.15s ease, background 0.2s ease;
+        cursor: pointer;
+    }
+
+    .ranking-card:hover {
+        transform: scale(1.02);
+        background: rgba(55, 55, 55, 0.95);
+    }
+
+    .rank-number {
+        font-size: 1.4rem;
+        font-weight: 900;
+        color: #ffd700;
+        width: 60px;
+        text-align: center;
+    }
+
+    .rank-info {
+        display: flex;
+        flex-direction: column;
+        margin-left: 12px;
+    }
+
+    .rank-name {
+        font-size: 1.1rem;
+        font-weight: bold;
+        color: #4fd1ff;
+        margin-bottom: 4px;
+    }
+
+    .rank-detail {
+        color: #aaa;
+        font-size: 0.85rem;
+    }
+
+    .ranking-section-title {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #ffd700;
+        margin-bottom: 10px;
+    }
+
+    .ranking-flex {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+</style>
+	 
+
+</head>
+<body>
+  <!-- 검색창 -->
+  <div class="search-box">
+    <h1><a href="/">메이플 캐릭터 조회</a></h1>
+    <form action="/findch" method="get" class="d-flex justify-content-center">
+      <input type="text" id="characterName" name="characterName" placeholder="캐릭터 이름 입력...">
+      <input type="submit" value="검색">
+    </form>
+  </div>
+  
+  
+  
+  
+  
+
+  
+  
+  <!-- 캐릭터 정보 영역 -->
+  <div class="container" th:if="${character?.basicinfo?.character_name != null}">
+  
+  <div class="row mb-4">
+   <div class="col-12">
+  <div class="card bg-dark text-light border-warning p-3 d-flex flex-row align-items-center">
+  
+  <!-- 캐릭터 이미지 -->
+  <div class="text-center" style="width:200px; height:300px; overflow:hidden;">
+  <img th:src="${character.basicinfo.character_image}" alt="캐릭터 이미지"
+       style="width:200px; height:auto; transform: scale(3); transform-origin: center;">
+</div>
+
+  <!-- 캐릭터 정보 -->
+  <div th:if="${character != null}" class="character-info">
+    <h3 class="mb-1">
+      <span th:text="${character.basicinfo.character_name}"></span>
+      <span class="badge bg-warning text-dark ms-2" th:text="${character.basicinfo.world_name}"></span>
+    </h3>
+    <p class="mb-1">
+      Lv.<span th:text="${character.basicinfo.character_level}"></span>
+      · <span th:text="${character.basicinfo.character_class}"></span>
+      · 인기도 <span th:text="${character.popularityinfo.popularity}"></span>
+      · <span th:text="${character.basicinfo.character_guild_name}"></span>
+    </p>
+    <p class="mb-0">
+      헤어: <span th:text="${character.beautyinfo.character_hair.hair_name}"></span> /
+      성형: <span th:text="${character.beautyinfo.character_face.face_name}"></span> /
+    </p>
+    <p> 피부: <span th:text="${character.beautyinfo.character_skin.skin_name}"></span></p>
+     <p> 무릉도장: <span th:text="${character.dojanginfo.dojang_best_floor}"></span>층</p>
+    <p class="mb-0">
+      전투력: <span th:text="${@numfmt.eokMan(character.combatPower)}"></span>
+    </p>
+  </div>
+</div>
+</div>  
+  </div> 
+  
+  <div class="tab-menu d-flex border-bottom mb-3">
+  <button class="tab-btn active" data-target="stat-section">스탯/장비</button>
+  <button class="tab-btn" data-target="union-section">유니온</button>
+  <button class="tab-btn" data-target="skill-section">스킬 및 심볼</button>
+  <button class="tab-btn" data-target="boss-section">보스</button>
+  <button class="tab-btn" data-target="meso-section">메소시세</button>
+</div>
+  
+    <div id="stat-section" class="tab-content active">
+  		<div class="stat-equip-layout">
+  
+    
+    
+    
+    
+      <!-- 캐릭터 기본 정보 -->
+   
+       
+       
+         <div class="equip-panel">
+      
+        <div class="card bg-dark text-light border-warning h-100">
+          <div class="card-body ">
+         
+            <!-- 아이템 리스트 -->
+            <div class="mt-4">
+              <h3>장비 아이템</h3>
+              <div class="d-flex flex-wrap gap-3">
+                <!-- 장비 아이템 카드 --> 
+                <div class="card bg-secondary text-light"
+                     th:each="item : ${character.iteminfo.item_equipment}"
+                     style="width: 48%;">
+                  <div class="card-body d-flex align-items-center gap-3">
+                    <img th:src="${item.item_icon}" th:alt="${item.item_name}"
+                         style="width:40px; height:40px; cursor:pointer;"
+                         data-bs-toggle="modal"
+                         th:data-bs-target="'#itemModal-' + ${item.item_name.replaceAll(' ', '')}">
+                    <span  th:text="${item.item_name}"></span>
+                  </div>
+                </div>
+
+                
+              </div>
+            </div>
+          </div> <!-- card-body -->
+        </div> <!-- card -->
+    
+      </div>
+      
+      
+
+      <!-- 캐릭터 스탯 정보 (우측 컬럼 시작) -->
+       <div class="stat-panel">
+     
+        <div class="card bg-dark text-light border-warning h-100">
+          <div class="card-body stat-scroll-area">
+            <h2 class="card-title">캐릭터 스탯 정보</h2>
+            <table class="table table-dark table-striped">
+              <thead>
+                <tr>
+                  <th>스탯 이름</th>
+                  <th>스탯 값</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr th:each="stat : ${character.statinfo.final_stat}">
+                  <td th:text="${stat.stat_name}"></td>
+                  <td th:text="${stat.stat_value}"></td>
+                </tr>
+              </tbody>
+            </table>
+            
+            <div class="mt-4">
+      <h3>하이퍼스탯</h3>
+      <table class="table table-dark table-striped">
+        <thead>
+          <tr>
+            <th>스탯 이름</th>
+            <th>포인트</th>
+            <th>레벨</th>
+            <th>증가량</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="hyperstat : ${character.hyperstatinfo.hyper_stat_preset_1}">
+            <td th:text="${hyperstat.stat_type}"></td>
+            <td th:text="${hyperstat.stat_point}"></td>
+            <td th:text="${hyperstat.stat_level}"></td>
+            <td th:text="${hyperstat.stat_increase}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+                       
+          </div> <!-- card-body -->
+        </div> <!-- card -->
+        
+    </div> <!-- row -->
+    
+    
+
+   <!-- 모달 -->
+    <div class="col-md-6 mb-4">
+			<div th:each="item : ${character.iteminfo.item_equipment}">
+				<div class="modal fade"
+					th:id="'itemModal-' + ${item.item_name.replaceAll(' ', '')}"
+					tabindex="-1">
+					<div class="modal-dialog modal-dialog-centered">
+						<div class="modal-content"
+							style="background: #222; color: white; padding: 20px;">
+							<!-- 별 표시 (최대 30개, 15개씩 2줄, 5개마다 간격) -->
+							<div th:if="${item.starforceInt > 0}">
+								<div class="star-wrap">
+									<div class="star-row">
+										<img th:each="i : ${#numbers.sequence(1,15)}"
+											th:src="${i <= item.starforceInt} ? '/icon/icon_star_yellow.png' : '/icon/icon_star_white.png'"
+											alt="star" />
+									</div>
+									<div class="star-row">
+										<img th:each="i : ${#numbers.sequence(16,30)}"
+											th:src="${i <= item.starforceInt} ? '/icon/icon_star_yellow.png' : '/icon/icon_star_white.png'"
+											alt="star" />
+									</div>
+								</div>
+							</div>
+							<div class="modal-header">
+								<h4 class="modal-title" th:text="${item.item_name}"></h4>
+								<h4 class="modal-title"
+									th:if="${item.scroll_upgrade != null and item.scroll_upgrade != '0'}"
+									th:text="'(+'+ ${item.scroll_upgrade}+')'"></h4>
+								<button type="button" class="btn-close btn-close-white"
+									data-bs-dismiss="modal"></button>
+							</div>
+							<div class="modal-body">
+								<img th:src="${item.item_icon}"
+									style="width: 90px; height: 90px; background-color: #ffffff; padding: 10px; border-radius: 4px; margin-top: 8px;" />
+								<p th:text="'장비분류: ' + ${item.item_equipment_part}"
+									style="margin-top: 16px;"></p>
+
+
+
+
+								<!-- 힘 -->
+								<p th:if="${item.item_total_option.str != null}">
+									<!-- 총 장비 능력치 -->
+									<span
+										th:if="${item.item_total_option.str != null and item.item_total_option.str != '0'}"
+										th:text="'STR: ' + ${item.item_total_option.str}"
+										style="color: rgb(128, 255, 255);"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.str != '0' 
+										and item.item_add_option.str != null) 
+										or (item.item_etc_option.str != '0'
+										and item.item_etc_option.str != null)
+										or( item.item_starforce_option.str != '0'
+										and item.item_starforce_option.str != null)}"
+										th:text="'('"></span>
+
+									<!-- 장비 기본 능력치 -->
+									<span
+										th:if="${(item.item_base_option.str != null 
+												and item.item_add_option.str != '0'
+												and item.item_add_option.str != null) 
+												or
+												(item.item_base_option.str != null
+												and item.item_etc_option.str != '0'
+												and item.item_etc_option.str != null)
+												
+												or
+												(item.item_base_option.str != null
+												and item.item_starforce_option.str != '0'
+												and item.item_starforce_option.str != null)
+												}
+												"
+										th:text=" ${item.item_base_option.str}  "></span>
+
+									<!-- 장비 추가옵션 능력치 -->
+									<span
+										th:if="${item.item_add_option.str != null and item.item_add_option.str != '0'}"
+										th:text="'+' + ${item.item_add_option.str}"
+										style="color: lightgreen;"></span>
+
+									<!-- 장비 주문서 강화 능력치 -->
+									<span
+										th:if="${item.item_etc_option.str != null and item.item_etc_option.str != '0'}"
+										th:text="'+' + ${item.item_etc_option.str} "
+										style="color: #8470FF;"></span>
+
+									<!-- 장비 스타포스 강화 능력치 -->
+									<span
+										th:if="${item.item_starforce_option.str != null and item.item_starforce_option.str != '0'}"
+										th:text="'+' + ${item.item_starforce_option.str} "
+										style="color: #FFD580;"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.str != '0' 
+										and item.item_add_option.str != null) 
+										or (item.item_etc_option.str != '0'
+										and item.item_etc_option.str != null)
+										or( item.item_starforce_option.str != '0'
+										and item.item_starforce_option.str != null)}"
+										th:text="')'"></span>
+								</p>
+
+								<!-- 덱스 -->
+								<p th:if="${item.item_total_option.dex != null}">
+
+									<!-- 총 장비 능력치 -->
+									<span
+										th:if="${item.item_total_option.dex != null and item.item_total_option.dex != '0'}"
+										th:text="'DEX: ' + ${item.item_total_option.dex}"
+										style="color: rgb(128, 255, 255);"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.dex != '0' 
+										and item.item_add_option.dex != null) 
+										or (item.item_etc_option.dex != '0'
+										and item.item_etc_option.dex != null)
+										or( item.item_starforce_option.dex != '0'
+										and item.item_starforce_option.dex != null)}"
+										th:text="'('"></span>
+
+									<!-- 장비 기본 능력치 -->
+									<span
+										th:if="${(item.item_base_option.dex != null
+												and item.item_add_option.dex != '0'
+												and item.item_add_option.dex != null) 
+												or
+												(item.item_base_option.dex != null
+												and item.item_etc_option.dex != '0'
+												and item.item_etc_option.dex != null)
+												
+												or
+												(item.item_base_option.dex != null
+												and item.item_starforce_option.dex != '0'
+												and item.item_starforce_option.dex != null)}"
+										th:text=" ${item.item_base_option.dex}  "></span>
+
+									<!-- 장비 추가옵션 능력치 -->
+									<span
+										th:if="${item.item_add_option.dex != null and item.item_add_option.dex != '0'}"
+										th:text="'+' + ${item.item_add_option.dex}"
+										style="color: lightgreen;"></span>
+
+									<!-- 장비 주문서 강화 능력치 -->
+									<span
+										th:if="${item.item_etc_option.dex != null and item.item_etc_option.dex != '0'}"
+										th:text="'+' + ${item.item_etc_option.dex} "
+										style="color: #8470FF;"></span>
+
+									<!-- 장비 스타포스 강화 능력치 -->
+									<span
+										th:if="${item.item_starforce_option.dex != null and item.item_starforce_option.dex != '0'}"
+										th:text="'+' + ${item.item_starforce_option.dex} "
+										style="color: #FFD580;"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.dex != '0' 
+										and item.item_add_option.dex != null) 
+										or (item.item_etc_option.dex != '0'
+										and item.item_etc_option.dex != null)
+										or( item.item_starforce_option.dex != '0'
+										and item.item_starforce_option.dex != null)}"
+										th:text="')'"></span>
+
+
+								</p>
+
+								<!-- 인트 -->
+								<p th:if="${item.item_total_option.intStat != null}">
+
+									<span
+										th:if="${item.item_total_option.intStat != null and item.item_total_option.intStat != '0'}"
+										th:text="'INT: ' + ${item.item_total_option.intStat}"
+										style="color: rgb(128, 255, 255);"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.intStat != '0' 
+										and item.item_add_option.intStat != null) 
+										or (item.item_etc_option.intStat != '0'
+										and item.item_etc_option.intStat != null)
+										or( item.item_starforce_option.intStat != '0'
+										and item.item_starforce_option.intStat != null)}"
+										th:text="'('"></span>
+
+									<!-- 장비 기본 능력치 -->
+									<span
+										th:if="${(item.item_base_option.intStat != null
+												and item.item_add_option.intStat != '0'
+												and item.item_add_option.intStat != null) 
+												or
+												(item.item_base_option.intStat != null
+												and item.item_etc_option.intStat != '0'
+												and item.item_etc_option.intStat != null)
+												
+												or
+												(item.item_base_option.intStat != null
+												and item.item_starforce_option.intStat != '0'
+												and item.item_starforce_option.intStat != null)
+												}
+												"
+										th:text=" ${item.item_base_option.intStat}  "></span>
+
+									<!-- 장비 추가옵션 능력치 -->
+									<span
+										th:if="${item.item_add_option.intStat != null and item.item_add_option.intStat != '0'}"
+										th:text="'+' + ${item.item_add_option.intStat}"
+										style="color: lightgreen;"></span>
+
+									<!-- 장비 주문서 강화 능력치 -->
+									<span
+										th:if="${item.item_etc_option.intStat != null and item.item_etc_option.intStat != '0'}"
+										th:text="'+' + ${item.item_etc_option.intStat} "
+										style="color: #8470FF;"></span>
+
+									<!-- 장비 스타포스 강화 능력치 -->
+									<span
+										th:if="${item.item_starforce_option.intStat != null and item.item_starforce_option.intStat != '0'}"
+										th:text="'+' + ${item.item_starforce_option.intStat} "
+										style="color: #FFD580;"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.intStat != '0' 
+										and item.item_add_option.intStat != null) 
+										or (item.item_etc_option.intStat != '0'
+										and item.item_etc_option.intStat != null)
+										or( item.item_starforce_option.intStat != '0'
+										and item.item_starforce_option.intStat != null)}"
+										th:text="')'"></span>
+								</p>
+
+								<!-- 럭 -->
+								<p th:if="${item.item_total_option.luk != null}">
+									<span
+										th:if="${item.item_total_option.luk != null and item.item_total_option.luk != '0'}"
+										th:text="'LUK: ' + ${item.item_total_option.luk}"
+										style="color: rgb(128, 255, 255);"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.luk != '0' 
+										and item.item_add_option.luk != null) 
+										or (item.item_etc_option.luk != '0'
+										and item.item_etc_option.luk != null)
+										or( item.item_starforce_option.luk != '0'
+										and item.item_starforce_option.luk != null)}"
+										th:text="'('"></span>
+
+									<!-- 장비 기본 능력치 -->
+									<span
+										th:if="${(item.item_base_option.luk != null
+												and item.item_add_option.luk != '0'
+												and item.item_add_option.luk != null) 
+												or
+												(item.item_base_option.luk != null
+												and item.item_etc_option.luk != '0'
+												and item.item_etc_option.luk != null)
+												
+												or
+												(item.item_base_option.luk != null
+												and item.item_starforce_option.luk != '0'
+												and item.item_starforce_option.luk != null)
+												}
+												"
+										th:text=" ${item.item_base_option.luk}  "></span>
+
+									<!-- 장비 추가옵션 능력치 -->
+									<span
+										th:if="${item.item_add_option.luk != null and item.item_add_option.luk != '0'}"
+										th:text="'+' + ${item.item_add_option.luk}"
+										style="color: lightgreen;"></span>
+
+									<!-- 장비 주문서 강화 능력치 -->
+									<span
+										th:if="${item.item_etc_option.luk != null and item.item_etc_option.luk != '0'}"
+										th:text="'+' + ${item.item_etc_option.luk} "
+										style="color: #8470FF;"></span>
+
+									<!-- 장비 스타포스 강화 능력치 -->
+									<span
+										th:if="${item.item_starforce_option.luk != null and item.item_starforce_option.luk != '0'}"
+										th:text="'+' + ${item.item_starforce_option.luk} "
+										style="color: #FFD580;"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.luk != '0' 
+										and item.item_add_option.luk != null) 
+										or (item.item_etc_option.luk != '0'
+										and item.item_etc_option.luk != null)
+										or( item.item_starforce_option.luk != '0'
+										and item.item_starforce_option.luk != null)}"
+										th:text="')'"></span>
+								</p>
+
+								<!-- hp -->
+								<p th:if="${item.item_total_option.max_hp != null}">
+									<span
+										th:if="${item.item_total_option.max_hp != null and item.item_total_option.max_hp != '0'}"
+										th:text="'최대 HP: ' + ${item.item_total_option.max_hp}"
+										style="color: rgb(128, 255, 255);"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.max_hp != '0' 
+										and item.item_add_option.max_hp != null) 
+										or (item.item_etc_option.max_hp != '0'
+										and item.item_etc_option.max_hp != null)
+										or( item.item_starforce_option.max_hp != '0'
+										and item.item_starforce_option.max_hp != null)}"
+										th:text="'('"></span>
+
+									<!-- 장비 기본 능력치 -->
+									<span
+										th:if="${(item.item_base_option.max_hp != null
+												and item.item_add_option.max_hp != '0'
+												and item.item_add_option.max_hp != null) 
+												or
+												(item.item_base_option.max_hp != null
+												and item.item_etc_option.max_hp != '0'
+												and item.item_etc_option.max_hp != null)
+												
+												or
+												(item.item_base_option.max_hp != null
+												and item.item_starforce_option.max_hp != '0'
+												and item.item_starforce_option.max_hp != null)
+												}
+												"
+										th:text=" ${item.item_base_option.max_hp}  "></span>
+
+									<!-- 장비 추가옵션 능력치 -->
+									<span
+										th:if="${item.item_add_option.max_hp != null and item.item_add_option.max_hp != '0'}"
+										th:text="'+' + ${item.item_add_option.max_hp}"
+										style="color: lightgreen;"></span>
+
+									<!-- 장비 주문서 강화 능력치 -->
+									<span
+										th:if="${item.item_etc_option.max_hp != null and item.item_etc_option.max_hp != '0'}"
+										th:text="'+' + ${item.item_etc_option.max_hp} "
+										style="color: #8470FF;"></span>
+
+									<!-- 장비 스타포스 강화 능력치 -->
+									<span
+										th:if="${item.item_starforce_option.max_hp != null and item.item_starforce_option.max_hp != '0'}"
+										th:text="'+' + ${item.item_starforce_option.max_hp} "
+										style="color: #FFD580;"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.max_hp != '0' 
+										and item.item_add_option.max_hp != null) 
+										or (item.item_etc_option.max_hp != '0'
+										and item.item_etc_option.max_hp != null)
+										or( item.item_starforce_option.max_hp != '0'
+										and item.item_starforce_option.max_hp != null)}"
+										th:text="')'"></span>
+								</p>
+
+								<!-- mp -->
+								<p th:if="${item.item_total_option.max_mp != null}">
+									<span
+										th:if="${item.item_total_option.max_mp != null and item.item_total_option.max_mp != '0'}"
+										th:text="'최대 MP: ' + ${item.item_total_option.max_mp}"
+										style="color: rgb(128, 255, 255);"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.max_mp != '0' 
+										and item.item_add_option.max_mp != null) 
+										or (item.item_etc_option.max_mp != '0'
+										and item.item_etc_option.max_mp != null)
+										or( item.item_starforce_option.max_mp != '0'
+										and item.item_starforce_option.max_mp != null)}"
+										th:text="'('"></span>
+
+									<!-- 장비 기본 능력치 -->
+									<span
+										th:if="${(item.item_base_option.max_mp != null
+												and item.item_add_option.max_mp != '0'
+												and item.item_add_option.max_mp != null) 
+												or
+												(item.item_base_option.max_mp != null
+												and item.item_etc_option.max_mp != '0'
+												and item.item_etc_option.max_mp != null)
+												
+												or
+												(item.item_base_option.max_mp != null
+												and item.item_starforce_option.max_mp != '0'
+												and item.item_starforce_option.max_mp != null)
+												}
+												"
+										th:text=" ${item.item_base_option.max_mp}"></span>
+
+									<!-- 장비 추가옵션 능력치 -->
+									<span
+										th:if="${item.item_add_option.max_mp != null and item.item_add_option.max_mp != '0'}"
+										th:text="'+' + ${item.item_add_option.max_mp}"
+										style="color: lightgreen;"></span>
+
+									<!-- 장비 주문서 강화 능력치 -->
+									<span
+										th:if="${item.item_etc_option.max_mp != null and item.item_etc_option.max_mp != '0'}"
+										th:text="'+' + ${item.item_etc_option.max_mp} "
+										style="color: #8470FF;"></span>
+
+									<!-- 장비 스타포스 강화 능력치 -->
+									<span
+										th:if="${item.item_starforce_option.max_mp != null and item.item_starforce_option.max_mp != '0'}"
+										th:text="'+' + ${item.item_starforce_option.max_mp} "
+										style="color: #FFD580;"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.max_mp != '0' 
+										and item.item_add_option.max_mp != null) 
+										or (item.item_etc_option.max_mp != '0'
+										and item.item_etc_option.max_mp != null)
+										or( item.item_starforce_option.max_mp != '0'
+										and item.item_starforce_option.max_mp != null)}"
+										th:text="')'"></span>
+								</p>
+
+
+								<!-- 공격력 -->
+								<p th:if="${item.item_total_option.attack_power != null}">
+
+									<span
+										th:if="${item.item_total_option.attack_power != null and item.item_total_option.attack_power != '0'}"
+										th:text="'공격력: ' + ${item.item_total_option.attack_power}"
+										style="color: rgb(128, 255, 255);"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.attack_power != '0' 
+										and item.item_add_option.attack_power != null) 
+										or (item.item_etc_option.attack_power != '0'
+										and item.item_etc_option.attack_power != null)
+										or( item.item_starforce_option.attack_power != '0'
+										and item.item_starforce_option.attack_power != null)}"
+										th:text="'('"></span>
+
+									<!-- 장비 기본 능력치 -->
+									<span
+										th:if="${(item.item_base_option.attack_power != null
+												and item.item_add_option.attack_power != '0'
+												and item.item_add_option.attack_power != null) 
+												or
+												(item.item_base_option.attack_power != null
+												and item.item_etc_option.attack_power != '0'
+												and item.item_etc_option.attack_power != null)
+												
+												or
+												(item.item_base_option.attack_power != null
+												and item.item_starforce_option.attack_power != '0'
+												and item.item_starforce_option.attack_power != null)
+												}
+												"
+										th:text=" ${item.item_base_option.attack_power}  "></span>
+
+									<!-- 장비 추가옵션 능력치 -->
+									<span
+										th:if="${item.item_add_option.attack_power != null and item.item_add_option.attack_power != '0'}"
+										th:text="'+' + ${item.item_add_option.attack_power}"
+										style="color: lightgreen;"></span>
+
+									<!-- 장비 주문서 강화 능력치 -->
+									<span
+										th:if="${item.item_etc_option.attack_power != null and item.item_etc_option.attack_power != '0'}"
+										th:text="'+' + ${item.item_etc_option.attack_power} "
+										style="color: #8470FF;"></span>
+
+									<!-- 장비 스타포스 강화 능력치 -->
+									<span
+										th:if="${item.item_starforce_option.attack_power != null and item.item_starforce_option.attack_power != '0'}"
+										th:text="'+' + ${item.item_starforce_option.attack_power} "
+										style="color: #FFD580;"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.attack_power != '0' 
+										and item.item_add_option.attack_power != null) 
+										or (item.item_etc_option.attack_power != '0'
+										and item.item_etc_option.attack_power != null)
+										or( item.item_starforce_option.attack_power != '0'
+										and item.item_starforce_option.attack_power != null)}"
+										th:text="')'"></span>
+								</p>
+
+
+								<!-- 마력 -->
+								<p th:if="${item.item_total_option.magic_power != null}">
+									<span
+										th:if="${item.item_total_option.magic_power != null and item.item_total_option.magic_power != '0'}"
+										th:text="'마력: ' + ${item.item_total_option.magic_power}"
+										style="color: rgb(128, 255, 255);"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.magic_power != '0' 
+										and item.item_add_option.magic_power != null) 
+										or (item.item_etc_option.magic_power != '0'
+										and item.item_etc_option.magic_power != null)
+										or( item.item_starforce_option.magic_power != '0'
+										and item.item_starforce_option.magic_power != null)}"
+										th:text="'('"></span>
+
+									<!-- 장비 기본 능력치 -->
+									<span
+										th:if="${(item.item_base_option.magic_power != null
+												and item.item_add_option.magic_power != '0'
+												and item.item_add_option.magic_power != null) 
+												or
+												(item.item_base_option.magic_power != null
+												and item.item_etc_option.magic_power != '0'
+												and item.item_etc_option.magic_power != null)
+												
+												or
+												(item.item_base_option.magic_power != null
+												and item.item_starforce_option.magic_power != '0'
+												and item.item_starforce_option.magic_power != null)
+												}
+												"
+										th:text=" ${item.item_base_option.magic_power}  "></span>
+
+									<!-- 장비 추가옵션 능력치 -->
+									<span
+										th:if="${item.item_add_option.magic_power != null and item.item_add_option.magic_power != '0'}"
+										th:text="'+' + ${item.item_add_option.magic_power}"
+										style="color: lightgreen;"></span>
+
+									<!-- 장비 주문서 강화 능력치 -->
+									<span
+										th:if="${item.item_etc_option.magic_power != null and item.item_etc_option.magic_power != '0'}"
+										th:text="'+' + ${item.item_etc_option.magic_power} "
+										style="color: #8470FF;"></span>
+
+									<!-- 장비 스타포스 강화 능력치 -->
+									<span
+										th:if="${item.item_starforce_option.magic_power != null and item.item_starforce_option.magic_power != '0'}"
+										th:text="'+' + ${item.item_starforce_option.magic_power} "
+										style="color: #FFD580;"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.magic_power != '0' 
+										and item.item_add_option.magic_power != null) 
+										or (item.item_etc_option.magic_power != '0'
+										and item.item_etc_option.magic_power != null)
+										or( item.item_starforce_option.magic_power != '0'
+										and item.item_starforce_option.magic_power != null)}"
+										th:text="')'"></span>
+								</p>
+
+
+								<!-- 방어력 -->
+								<p th:if="${item.item_total_option.armor != null}">
+									<span
+										th:if="${item.item_total_option.armor != null and item.item_total_option.armor != '0'}"
+										th:text="'방어력: ' + ${item.item_total_option.armor}"
+										style="color: rgb(128, 255, 255);"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.armor != '0' 
+										and item.item_add_option.armor != null) 
+										or (item.item_etc_option.armor != '0'
+										and item.item_etc_option.armor != null)
+										or( item.item_starforce_option.armor != '0'
+										and item.item_starforce_option.armor != null)}"
+										th:text="'('"></span>
+
+									<!-- 장비 기본 능력치 -->
+									<span
+										th:if="${(item.item_base_option.armor != null
+												and item.item_add_option.armor != '0'
+												and item.item_add_option.armor != null) 
+												or
+												(item.item_base_option.armor != null
+												and item.item_etc_option.armor != '0'
+												and item.item_etc_option.armor != null)
+												
+												or
+												(item.item_base_option.armor != null
+												and item.item_starforce_option.armor != '0'
+												and item.item_starforce_option.armor != null)
+												}
+												"
+										th:text=" ${item.item_base_option.armor}  "></span>
+
+									<!-- 장비 추가옵션 능력치 -->
+									<span
+										th:if="${item.item_add_option.armor != null and item.item_add_option.armor != '0'}"
+										th:text="'+' + ${item.item_add_option.armor}"
+										style="color: lightgreen;"></span>
+
+									<!-- 장비 주문서 강화 능력치 -->
+									<span
+										th:if="${item.item_etc_option.armor != null and item.item_etc_option.armor != '0'}"
+										th:text="'+' + ${item.item_etc_option.armor} "
+										style="color: #8470FF;"></span>
+
+									<!-- 장비 스타포스 강화 능력치 -->
+									<span
+										th:if="${item.item_starforce_option.armor != null and item.item_starforce_option.armor != '0'}"
+										th:text="'+' + ${item.item_starforce_option.armor} "
+										style="color: #FFD580;"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.armor != '0' 
+										and item.item_add_option.armor != null) 
+										or (item.item_etc_option.armor != '0'
+										and item.item_etc_option.armor != null)
+										or( item.item_starforce_option.armor != '0'
+										and item.item_starforce_option.armor != null)}"
+										th:text="')'"></span>
+								</p>
+
+
+
+								<!-- 이동속도 -->
+								<p th:if="${item.item_total_option.speed != null}">
+									<span
+										th:if="${item.item_total_option.speed != null and item.item_total_option.speed != '0'}"
+										th:text="'이동속도: ' + ${item.item_total_option.speed}"
+										style="color: rgb(128, 255, 255);"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.speed != '0' 
+										and item.item_add_option.speed != null) 
+										or (item.item_etc_option.speed != '0'
+										and item.item_etc_option.speed != null)
+										or( item.item_starforce_option.speed != '0'
+										and item.item_starforce_option.speed != null)}"
+										th:text="'('"></span>
+
+									<!-- 장비 기본 능력치 -->
+									<span
+										th:if="${(item.item_base_option.speed != null
+												and item.item_add_option.speed != '0'
+												and item.item_add_option.speed != null) 
+												or
+												(item.item_base_option.speed != null
+												and item.item_etc_option.speed != '0'
+												and item.item_etc_option.speed != null)
+												
+												or
+												(item.item_base_option.speed != null
+												and item.item_starforce_option.speed != '0'
+												and item.item_starforce_option.speed != null)
+												}
+												"
+										th:text=" ${item.item_base_option.speed}  "></span>
+
+									<!-- 장비 추가옵션 능력치 -->
+									<span
+										th:if="${item.item_add_option.speed != null and item.item_add_option.speed != '0'}"
+										th:text="'+' + ${item.item_add_option.speed}"
+										style="color: lightgreen;"></span>
+
+									<!-- 장비 주문서 강화 능력치 -->
+									<span
+										th:if="${item.item_etc_option.speed != null and item.item_etc_option.speed != '0'}"
+										th:text="'+' + ${item.item_etc_option.speed} "
+										style="color: #8470FF;"></span>
+
+									<!-- 장비 스타포스 강화 능력치 -->
+									<span
+										th:if="${item.item_starforce_option.speed != null and item.item_starforce_option.speed != '0'}"
+										th:text="'+' + ${item.item_starforce_option.speed} "
+										style="color: #FFD580;"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.speed != '0' 
+										and item.item_add_option.speed != null) 
+										or (item.item_etc_option.speed != '0'
+										and item.item_etc_option.speed != null)
+										or( item.item_starforce_option.speed != '0'
+										and item.item_starforce_option.speed != null)}"
+										th:text="')'"></span>
+								</p>
+
+
+								<!-- 점프력 -->
+								<p th:if="${item.item_total_option.jump != null}">
+									<span
+										th:if="${item.item_total_option.jump != null and item.item_total_option.jump != '0'}"
+										th:text="'점프력: ' + ${item.item_total_option.jump}"
+										style="color: rgb(128, 255, 255);"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.jump != '0' 
+										and item.item_add_option.jump != null) 
+										or (item.item_etc_option.jump != '0'
+										and item.item_etc_option.jump != null)
+										or( item.item_starforce_option.jump != '0'
+										and item.item_starforce_option.jump != null)}"
+										th:text="'('"></span>
+
+									<!-- 장비 기본 능력치 -->
+									<span
+										th:if="${(item.item_base_option.jump != null
+												and item.item_add_option.jump != '0'
+												and item.item_add_option.jump != null) 
+												or
+												(item.item_base_option.jump != null
+												and item.item_etc_option.jump != '0'
+												and item.item_etc_option.jump != null)
+												
+												or
+												(item.item_base_option.jump != null
+												and item.item_starforce_option.jump != '0'
+												and item.item_starforce_option.jump != null)
+												}
+												"
+										th:text=" ${item.item_base_option.jump}  "></span>
+
+									<!-- 장비 추가옵션 능력치 -->
+									<span
+										th:if="${item.item_add_option.jump != null and item.item_add_option.jump != '0'}"
+										th:text="'+' + ${item.item_add_option.jump}"
+										style="color: lightgreen;"></span>
+
+									<!-- 장비 주문서 강화 능력치 -->
+									<span
+										th:if="${item.item_etc_option.jump != null and item.item_etc_option.jump != '0'}"
+										th:text="'+' + ${item.item_etc_option.jump} "
+										style="color: #8470FF;"></span>
+
+									<!-- 장비 스타포스 강화 능력치 -->
+									<span
+										th:if="${item.item_starforce_option.jump != null and item.item_starforce_option.jump != '0'}"
+										th:text="'+' + ${item.item_starforce_option.jump} "
+										style="color: #FFD580;"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.jump != '0' 
+										and item.item_add_option.jump != null) 
+										or (item.item_etc_option.jump != '0'
+										and item.item_etc_option.jump != null)
+										or( item.item_starforce_option.jump != '0'
+										and item.item_starforce_option.jump != null)}"
+										th:text="')'"></span>
+								</p>
+
+								<!-- 보스 데미지 % -->
+								<p th:if="${item.item_total_option.boss_damage != null}">
+									<span
+										th:if="${item.item_total_option.boss_damage != null and item.item_total_option.boss_damage != '0'}"
+										th:text="'보스 몬스터 공격 시 데미지: ' + ${item.item_total_option.boss_damage}+'%'"
+										style="color: rgb(128, 255, 255);"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.boss_damage != '0' 
+										and item.item_add_option.boss_damage != null)}"
+										th:text="'('"></span>
+
+									<!-- 장비 기본 능력치 -->
+									<span
+										th:if="${(item.item_base_option.boss_damage != null
+												and item.item_add_option.boss_damage != '0'
+												and item.item_add_option.boss_damage != null) }"
+										th:text=" ${item.item_base_option.boss_damage}+'%'  "></span>
+
+									<!-- 장비 추가옵션 능력치 -->
+									<span
+										th:if="${item.item_add_option.boss_damage != null and item.item_add_option.boss_damage != '0'}"
+										th:text="'+' + ${item.item_add_option.boss_damage}+'%'"
+										style="color: lightgreen;"></span>
+
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.boss_damage != '0' 
+										and item.item_add_option.boss_damage != null)}"
+										th:text="')'"></span>
+								</p>
+
+
+								<!-- 몬스터 방어율 무시 % -->
+								<p
+									th:if="${item.item_total_option.ignore_monster_armor != null}">
+									<span
+										th:if="${item.item_total_option.ignore_monster_armor != null and item.item_total_option.ignore_monster_armor != '0'}"
+										th:text="'몬스터 방어율 무시: ' + ${item.item_total_option.ignore_monster_armor}+'%'"
+										style="color: rgb(128, 255, 255);"></span>
+								</p>
+
+								<!-- 올스텟% -->
+								<p th:if="${item.item_total_option.all_stat != null}">
+									<span
+										th:if="${item.item_total_option.all_stat != null and item.item_total_option.all_stat != '0'}"
+										th:text="'올스텟: ' + ${item.item_total_option.all_stat}+'%'"
+										style="color: rgb(128, 255, 255);"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.all_stat != '0' 
+										and item.item_add_option.all_stat != null)}"
+										th:text="'('"></span>
+
+									<!-- 장비 기본 능력치 -->
+									<span
+										th:if="${(item.item_base_option.all_stat != null 
+										and item.item_add_option.all_stat != '0'
+												and item.item_add_option.all_stat != null)}"
+										th:text=" ${item.item_base_option.all_stat}+'%'  "></span>
+
+									<!-- 장비 추가옵션 능력치 -->
+									<span
+										th:if="${item.item_add_option.all_stat != null and item.item_add_option.all_stat != '0'}"
+										th:text="'+' + ${item.item_add_option.all_stat}+'%'"
+										style="color: lightgreen;"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.all_stat != '0' 
+										and item.item_add_option.all_stat != null)}"
+										th:text="')'"></span>
+								</p>
+
+								<!-- 데미지% -->
+								<p th:if="${item.item_total_option.damage != null}">
+									<span
+										th:if="${item.item_total_option.damage != null and item.item_total_option.damage != '0'}"
+										th:text="'데미지: ' + ${item.item_total_option.damage}+'%'"
+										style="color: rgb(128, 255, 255);"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.damage != '0' 
+										and item.item_add_option.damage != null)}"
+										th:text="'('"></span>
+
+									<!-- 장비 추가옵션 능력치 -->
+									<span
+										th:if="${item.item_add_option.damage != null and item.item_add_option.damage != '0'}"
+										th:text="'+' + ${item.item_add_option.damage}+'%'"
+										style="color: lightgreen;"></span>
+
+									<!-- 장비 추가옵션 or 주문서 강화 or 스타포스 수치 있을시 괄호 활성화 -->
+									<span
+										th:if="${ (item.item_add_option.damage != '0' 
+										and item.item_add_option.damage != null)}"
+										th:text="')'"></span>
+								</p>
+
+								<!-- 착용 레벨 감소 -->
+								<p
+									th:if="${item.item_total_option.equipment_level_decrease != null}">
+									<span
+										th:if="${item.item_total_option.equipment_level_decrease != null and item.item_total_option.equipment_level_decrease != 0}"
+										th:text="'착용 레벨 감소: ' + '(-' + ${item.item_total_option.equipment_level_decrease}+')'"
+										style="color: rgb(128, 255, 255);"></span>
+								</p>
+
+								<!-- 최대 hp% -->
+								<p th:if="${item.item_total_option.max_hp_rate != null}">
+									<span
+										th:if="${item.item_total_option.max_hp_rate != null and item.item_total_option.max_hp_rate != '0'}"
+										th:text="'최대 HP : ' + ${item.item_total_option.max_hp_rate}+'%'"
+										style="color: rgb(128, 255, 255);"></span>
+								</p>
+
+								<!-- 최대 mp% -->
+								<p th:if="${item.item_total_option.max_mp_rate != null}">
+									<span
+										th:if="${item.item_total_option.max_mp_rate != null and item.item_total_option.max_mp_rate != '0'}"
+										th:text="'최대 MP : ' + ${item.item_total_option.max_mp_rate}+'%'"
+										style="color: rgb(128, 255, 255);"></span>
+								</p>
+
+								<p>
+									<span
+										th:if="${item.cuttable_count != null
+                  and item.cuttable_count != 0
+                  and item.cuttable_count != '255'}"
+										th:text="'가위 사용 가능 횟수 : ' + ${item.cuttable_count} + '회'">
+									</span>
+								</p>
+
+								<!-- 잠재능력 -->
+								<div th:if="${item.potential_option_grade != null}">
+									<div th:if="${item.potential_option_flag == 'false'}">
+										<p>
+											<span th:if="${item.potential_option_grade == '레전드리'}"
+												class="grade-box">L</span> <span
+												th:if="${item.potential_option_grade == '유니크'}"
+												class="unique-box">U</span> <span
+												th:if="${item.potential_option_grade == '에픽'}"
+												class="epic-box">E</span>
+												<span
+												th:if="${item.potential_option_grade == '레어'}"
+												class="rare-box">R</span> 잠재능력 (등급: <span
+												th:text="${item.potential_option_grade}"></span>)
+										</p>
+										<ul>
+											<li th:text="${item.potential_option_1}"></li>
+											<li th:text="${item.potential_option_2}"></li>
+											<li th:if="${item.potential_option_3 != null}"
+												th:text="${item.potential_option_3}"></li>
+										</ul>
+									</div>
+
+									<!-- 에디셔널 잠재 -->
+									<div
+										th:if="${item.additional_potential_option_flag == 'false'}">
+										<p>
+											<span
+												th:if="${item.additional_potential_option_grade == '레전드리'}"
+												class="grade-box">L</span> <span
+												th:if="${item.additional_potential_option_grade == '유니크'}"
+												class="unique-box">U</span> <span
+												th:if="${item.additional_potential_option_grade == '에픽'}"
+												class="epic-box">E</span><span
+												th:if="${item.additional_potential_option_grade == '레어'}"
+												class="rare-box">R</span> 에디셔널 잠재 (등급: <span
+												th:text="${item.additional_potential_option_grade}"></span>)
+										</p>
+										<ul>
+											<li th:text="${item.additional_potential_option_1}"></li>
+											<li th:text="${item.additional_potential_option_2}"></li>
+											<li th:if="${item.additional_potential_option_3 != null}"
+												th:text="${item.additional_potential_option_3}"></li>
+										</ul>
+									</div>
+								</div>
+
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			</div>
+                <!-- 하이퍼스탯 -->
+              
+                </div>
+      <!-- 세트 효과 -->
+           <div class="card bg-dark text-light mt-4 border-secondary" style="border-radius: 12px;">
+    <div class="card-header bg-secondary bg-opacity-25 text-warning fw-bold"
+         style="font-size: 1.2rem; border-radius: 12px 12px 0 0;">
+        현재 적용중인 세트 효과
+    </div>
+
+    <div class="card-body">
+
+        <!-- 세트 반복 -->
+        <div th:each="set : ${character.setEffectinfo.set_effect}"
+             th:if="${not #lists.isEmpty(set.set_effect_info)}"
+             class="mb-4 p-3 border-bottom border-secondary">
+
+            <!-- 세트 이름 -->
+            <h5 class="fw-bold text-warning mb-2" th:text="${set.set_name}"></h5>
+
+            <!-- 옵션 리스트 -->
+            <ul class="ps-3">
+                <li th:each="opt : ${set.set_effect_info}"
+                    th:text="${opt.set_count + '세트: ' + opt.set_option}"
+                    style="margin-bottom: 4px;">
+                </li>
+            </ul>
+        </div>
+
+    </div>
+</div>
+<div class="mt-4">
+      <h3>성향</h3>
+      <table class="table table-dark table-striped">
+        <thead>
+          <tr>
+            <th>카리스마</th>
+            <th>감성</th>
+            <th>통찰력</th>
+            <th>의지</th>
+            <th>손재주</th>
+            <th>매력</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td th:text="${character.propensityinfo.charisma_level}"></td>
+            <td th:text="${character.propensityinfo.sensibility_level}"></td>
+            <td th:text="${character.propensityinfo.insight_level}"></td>
+            <td th:text="${character.propensityinfo.willingness_level}"></td>
+            <td th:text="${character.propensityinfo.handicraft_level}"></td>
+            <td th:text="${character.propensityinfo.charm_level}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 어빌리티 -->
+    <div class="mt-4">
+      <h3>어빌리티</h3>
+      <table class="table table-dark table-striped">
+        <thead>
+          <tr>
+            <th>등급</th>
+            <th>옵션</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="ability : ${character.abilityinfo.ability_preset_1.ability_info}">
+            <td th:text="${ability.ability_grade}"></td>
+            <td th:text="${ability.ability_value}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    
+    </div>
+
+   
+   
+   
+  
+    
+    
+    
+    <div id="skill-section" class="tab-content">
+    <!-- 심볼 -->
+    <div class="card bg-dark text-light mb-4 p-3">
+
+    
+
+    <div class="card-header bg-dark border-bottom border-warning">
+        <strong>장착 심볼</strong>
+    </div>
+    
+    <!-- 🔥 ARC/AUT/주스탯 총합 표시 영역 -->
+    <div id="symbolSummary" class="mb-3 text-warning fw-bold" style="font-size: 1rem;">
+        <!-- JS에서 자동 생성됨 -->
+    </div>
+
+    <div class="card-body d-flex">
+
+        <!-- 🔸 심볼 카드 리스트 -->
+        <div class="d-flex flex-wrap gap-3" style="width: 100%;">
+
+            <div th:each="s : ${character.symbolinfo.symbol}"
+                 class="symbol-card text-center p-2 rounded border border-secondary"
+                 style="width: 150px;">
+
+                <div class="d-flex align-items-center justify-content-center gap-2">
+                    <img th:src="${s.symbol_icon}" th:alt="${s.symbol_name}"
+                         style="width:45px; height:45px;">
+
+                    <!-- 두 줄 구성(ARC/AUT + 스탯) -->
+                    <div style="display:flex; flex-direction:column; line-height:1.1;">
+
+                        <!-- ARC -->
+                        <span style="font-size:0.78rem; color:#ddd;"
+                              th:if="${#strings.contains(s.symbol_name, '아케인')}"
+                              th:text="'ARC : ' + ${s.symbol_force}">
+                        </span>
+
+                        <!-- AUT -->
+                        <span style="font-size:0.78rem; color:#ddd;"
+                              th:if="${#strings.contains(s.symbol_name, '어센틱')}"
+                              th:text="'AUT : ' + ${s.symbol_force}">
+                        </span>
+
+                        <!-- STR/DEX/INT/LUK/HP -->
+                        <span style="font-size:0.78rem; color:#ddd;" th:if="${s.symbol_str != '0'}"
+                              th:text="'STR : ' + ${s.symbol_str}"></span>
+                        <span style="font-size:0.78rem; color:#ddd;" th:if="${s.symbol_dex != '0'}"
+                              th:text="'DEX : ' + ${s.symbol_dex}"></span>
+                        <span style="font-size:0.78rem; color:#ddd;" th:if="${s.symbol_int != '0'}"
+                              th:text="'INT : ' + ${s.symbol_int}"></span>
+                        <span style="font-size:0.78rem; color:#ddd;" th:if="${s.symbol_luk != '0'}"
+                              th:text="'LUK : ' + ${s.symbol_luk}"></span>
+                        <span style="font-size:0.78rem; color:#ddd;" th:if="${s.symbol_hp != '0'}"
+                              th:text="'HP : ' + ${s.symbol_hp}"></span>
+
+                    </div>
+                </div>
+
+                <p th:text="${s.symbol_name}"
+                   style="margin:4px 0; font-size:0.7rem;"></p>
+
+                <p th:text="'Lv.' + ${s.symbol_level}"
+                   style="margin:0; font-size:0.8rem; color:#bbb;"></p>
+            </div>
+
+        </div>
+    </div>
+</div>
+    
+    <!-- 5차 스킬 -->
+<div class="card skills-card text-light mb-4">
+  <div class="card-header bg-dark"><strong>5차 스킬</strong></div>
+  <div class="card-body">
+    <div th:if="${#lists.isEmpty(character.skill5info)}" class="text-secondary">표시할 5차 스킬이 없습니다.</div>
+    <div class="skills-grid" th:if="${!#lists.isEmpty(character.skill5info)}">
+      <div class="skill" th:each="s : ${character.skill5info}">
+    <div class="skill-tile"
+         data-bs-toggle="tooltip"
+         data-bs-html="true"
+         th:attr="data-bs-title=|${s.skill_name} (Lv.${s.skill_level})<br>${s.skill_description}|">
+        <img th:src="${s.skill_icon}" th:alt="${s.skill_name}">
+        <span class="skill-level" th:text="${s.skill_level}"></span>
+    </div>
+    <span class="skill-name" th:text="${s.skill_name}"></span>
+</div>
+    </div>
+  </div>
+</div>
+
+<!-- 6차 스킬 -->
+<div class="card skills-card text-light mb-4">
+  <div class="card-header bg-dark"><strong>6차 스킬</strong></div>
+  <div class="card-body">
+    <div th:if="${#lists.isEmpty(character.skill6info)}" class="text-secondary">표시할 6차 스킬이 없습니다.</div>
+    <div class="skills-grid" th:if="${!#lists.isEmpty(character.skill6info)}">
+      <div class="skill" th:each="s : ${character.skill6info}">
+        <div class="skill-tile"
+             data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
+             th:attr="data-bs-title=|${s.skill_name} (Lv.${s.skill_level})<br>${s.skill_description}|">
+          <img th:src="${s.skill_icon}" th:alt="${s.skill_name}">
+          <span class="skill-level" th:text="${s.skill_level}"></span>
+        </div>
+        <span class="skill-name" th:text="${s.skill_name}"></span>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+
+ <div id="union-section" class="tab-content">
+<!-- 유니온 보드 -->
+<div class="card bg-dark text-light border-warning mb-4"
+     th:if="${character.UnionArtifactinfo != null}">
+  <div class="card-header border-warning fw-bold">
+    유니온 아티팩트
+  </div>
+
+  <div class="artifact-body d-flex flex-wrap justify-content-between align-items-start flex-row">
+
+    <!-- 🟣 아티팩트 크리스탈 리스트 -->
+    <div class="d-flex flex-wrap gap-3"
+     style="max-width: 650px; margin-left: 20px; margin-top: 20px; margin-bottom: 20px;">
+      <div th:each="crystal, iterStat : ${character.UnionArtifactinfo.union_artifact_crystal}"
+           class="artifact-card bg-opacity-25 text-center rounded-3 p-2 border border-secondary"
+            style="padding: 20px; width: 200px; background-color: rgba(100, 100, 150, 0.1);">
+		
+        <!-- ✅ 이미지 -->
+        <img th:src="@{'/icon/img-artifact0' + ${iterStat.index + 1} + '-purple.png'}"
+             alt="artifact" class="artifact-icon mb-1" style="width: 64px; height: 64px;" />
+
+        <!-- 이름 -->
+        <p class="artifact-name mb-0 fw-semibold" th:text="${crystal.name}"></p>
+
+        <!-- ⭐ 별 표시 -->
+        <div class="artifact-stars mt-1">
+          <span th:each="i : ${#numbers.sequence(1,5)}">
+            <img th:if="${i <= crystal.level}" th:src="@{'/icon/icon_star_yellow.png'}"
+                 alt="★" style="width: 14px; height: 14px; margin-right: 1px;" />
+            <img th:if="${i > crystal.level}" th:src="@{'/icon/icon_star_white.png'}"
+                 alt="☆" style="width: 14px; height: 14px; margin-right: 1px;" />
+          </span>
+        </div>
+
+        <!-- 옵션 -->
+        <div class="artifact-options small text-secondary mt-1">
+          <div th:text="${crystal.crystal_option_name_1}"></div>
+          <div th:text="${crystal.crystal_option_name_2}"></div>
+          <div th:text="${crystal.crystal_option_name_3}"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🟡 아티팩트 효과 박스 -->
+    <div class="artifact-effect-box ps-4 border-start border-warning ms-3">
+      <h5 class="text-warning fw-bold">
+        ARTIFACT Lv.
+        <span th:text="${#aggregates.sum(character.UnionArtifactinfo.union_artifact_effect.?[level != null].![level])}">0</span>
+      </h5>
+
+      <h6 class="text-warning mb-2">아티팩트 효과</h6>
+      <ul class="list-unstyled mb-0 text-light">
+        <li th:each="effect : ${character.UnionArtifactinfo.union_artifact_effect}">
+          <span class="text-warning fw-bold" th:text="'Lv.' + ${effect.level}"></span>
+          <span th:text="${effect.name}"></span>
+        </li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+<div class="card bg-dark text-light border-warning mb-4"
+     th:if="${character?.unionRaiderinfo != null}">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <strong>유니온 보드</strong>
+    <span class="text-secondary small"
+          th:text="'사용중 프리셋: ' + ${character.unionRaiderinfo.use_preset_no}"></span>      
+  </div>
+  <div class="card-body">
+   <div class="union-container">
+    <div id="unionBoard" class="union-board">
+     </div>
+     
+	 <!-- 유니온 스탯 리스트 -->
+    <div class="union-effect-list d-flex gap-5 align-items-start">
+
+  <div class="d-flex flex-column">
+    <h6 class="mt-3 mb-2">공격대 점령 효과</h6>
+    <ul id="unionOccupiedStat" class="list-unstyled small"></ul>
+  </div>
+
+  <div class="d-flex flex-column">
+    <h6 class="mt-3 mb-2">공격대원 효과</h6>
+    <ul id="unionMemberStat" class="list-unstyled small"></ul>
+  </div>
+
+</div>
+    </div>
+    <!-- ★ 서버에서 넘긴 JSON을 그대로 꽂기 -->
+    <script id="unionData" type="application/json"
+            th:utext="${unionRaiderJson}"></script>
+  </div>
+  
+  
+  
+</div>
+
+</div>
+
+
+
+  <!-- ✅ 보스 섹션 -->
+<div id="boss-section" class="tab-content">
+  <div class="boss-container">
+    <div class="boss-header">COLLECTER</div>
+    <div class="boss-subtitle">강력한 힘의 결정 판매 가격</div>
+
+    <!-- ✅ 리스트 + 결과 나란히 -->
+    <div class="boss-flex">
+
+      <!-- 🔹 왼쪽: 보스 리스트 -->
+      <div class="boss-list">
+
+        <!-- 🔹 일간 보스 -->
+        <div class="boss-section">
+          <div class="boss-section-title">일간 보스</div>
+          <table class="boss-table">
+      <thead>
+        <tr><th>난이도</th><th>보스</th><th>가격</th><th>합산</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="badge easy">이지</span></td><td>자쿰</td><td class="price">114,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge normal">노멀</span></td><td>자쿰</td><td class="price">349,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge easy">이지</span></td><td>파풀라투스</td><td class="price">390,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge easy">이지</span></td><td>매그너스</td><td class="price">411,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge normal">노멀</span></td><td>힐라</td><td class="price">455,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge easy">이지</span></td><td>혼테일</td><td class="price">502,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge normal">노멀</span></td><td>블러디퀸</td><td class="price">551,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge normal">노멀</span></td><td>반반</td><td class="price">551,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge normal">노멀</span></td><td>피에르</td><td class="price">551,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge normal">노멀</span></td><td>벨룸</td><td class="price">551,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge normal">노멀</span></td><td>혼테일</td><td class="price">576,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge easy">이지</span></td><td>반 레온</td><td class="price">602,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge easy">이지</span></td><td>아카이럼</td><td class="price">656,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge normal">노멀</span></td><td>카웅</td><td class="price">712,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge chaos">카오스</span></td><td>혼테일</td><td class="price">770,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge normal">노멀</span></td><td>핑크빈</td><td class="price">799,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge normal">노멀</span></td><td>반 레온</td><td class="price">830,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge hard">하드</span></td><td>반 레온</td><td class="price">1,390,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge normal">노멀</span></td><td>아카이럼</td><td class="price">1,430,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge normal">노멀</span></td><td>매그너스</td><td class="price">1,480,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge normal">노멀</span></td><td>파풀라투스</td><td class="price">1,520,000</td><td><input type="checkbox" class="boss-check"></td></tr>
+      </tbody>
+    </table>
+        </div>
+
+        <!-- 🔹 주간 보스 -->
+        <div class="boss-section">
+          <div class="boss-section-title">주간 보스</div>
+          <table class="boss-table">
+      <thead>
+        <tr><th>난이도</th><th>보스</th><th>가격</th><th>파티원</th><th>합산</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><select class="difficulty-select">
+    <option value="하드">하드</option>
+  </select></td><td>힐라</td><td class="price">5,750,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="카오스">카오스</option>
+  </select></td><td>핑크빈</td><td class="price">6,580,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="이지">이지</option>
+    <option value="노멀">노멀</option>
+  </select></td><td>시그너스</td><td class="price">7,500,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="카오스">카오스</option>
+  </select></td><td>자쿰</td><td class="price">8,080,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+       
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="카오스">카오스</option>
+  </select></td><td>블러디퀸</td><td class="price">8,140,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="카오스">카오스</option>
+  </select></td><td>반반</td><td class="price">8,150,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="카오스">카오스</option>
+  </select></td><td>피에르</td><td class="price">8,170,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="하드">하드</option>
+  </select></td><td>매그너스</td><td class="price">8,560,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="카오스">카오스</option>
+  </select></td><td>벨룸</td><td class="price">9,280,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="카오스">카오스</option>
+  </select></td><td>파풀라투스</td><td class="price">13,800,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        
+
+        <tr><td><select class="difficulty-select">
+    <option value="노멀">노멀</option>
+    <option value="하드">하드</option>
+  </select></td><td>데미안</td><td class="price">51,500,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="노멀">노멀</option>
+    <option value="하드">하드</option>
+    <option value="익스트림">익스트림</option>
+  </select></td><td>스우</td><td class="price">54,200,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="이지">이지</option>
+    <option value="노멀">노멀</option>
+    <option value="하드">하드</option>
+  </select></td><td>루시드</td><td class="price">66,200,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>  
+        <tr><td><select class="difficulty-select">
+    <option value="노멀">노멀</option>
+    <option value="카오스">카오스</option>
+  </select></td><td>더스크</td><td class="price">73,500,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        
+        <tr><td><select class="difficulty-select">
+    <option value="노멀">노멀</option>
+    <option value="카오스">카오스</option>
+  </select></td><td>가디언 엔젤 슬라임</td><td class="price">79,100,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="이지">이지</option>
+    <option value="노멀">노멀</option>
+    <option value="하드">하드</option>
+  </select></td><td>윌</td><td class="price">81,200,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="노멀">노멀</option>
+    <option value="하드">하드</option>
+  </select></td><td>듄켈</td><td class="price">99,400,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="노멀">노멀</option>
+    <option value="하드">하드</option>
+  </select></td><td>진힐라</td><td class="price">112,000,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="노멀">노멀</option>
+    <option value="하드">하드</option>
+    <option value="익스트림">익스트림</option>
+  </select></td><td>선택받은 세렌</td><td class="price">266,000,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="이지">이지</option>
+    <option value="노멀">노멀</option>
+    <option value="카오스">카오스</option>
+    <option value="익스트림">익스트림</option>
+  </select></td><td>감시자 칼로스</td><td class="price">311,000,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><select class="difficulty-select">
+    <option value="이지">이지</option>
+    <option value="노멀">노멀</option>
+    <option value="하드">하드</option>
+    <option value="익스트림">익스트림</option>
+  </select></td><td>최초의 대적자</td><td class="price">324,000,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        
+        <tr><td><select class="difficulty-select">
+    <option value="이지">이지</option>
+    <option value="노멀">노멀</option>
+    <option value="하드">하드</option>
+    <option value="익스트림">익스트림</option>
+  </select></td><td>카링</td><td class="price">419,000,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        
+        
+        <tr><td><select class="difficulty-select">
+    <option value="노멀">노멀</option>
+    <option value="하드">하드</option>
+  </select></td><td>림보</td><td class="price">1,080,000,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+    <tr><td><select class="difficulty-select">
+    <option value="노멀">노멀</option>
+    <option value="하드">하드</option>
+  </select></td><td>발드릭스</td><td class="price">1,440,000,000</td> <td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+    
+      </tbody>
+    </table>
+        </div>
+
+        <!-- 🔹 월간 보스 -->
+        <div class="boss-section">
+          <div class="boss-section-title">월간 보스</div>
+         <table class="boss-table">
+      <thead><tr><th>난이도</th><th>보스</th><th>가격</th><th>파티원</th><th>합산</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge hard">하드</span></td><td>검은 마법사</td><td class="price">700,000,000</td><td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+        <tr><td><span class="badge extreme">익스트림</span></td><td>검은 마법사</td><td class="price">9,200,000,000</td><td>
+      <select class="party-size">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </td><td><input type="checkbox" class="boss-check"></td></tr>
+      </tbody>
+    </table>
+        </div>
+
+      </div><!-- boss-list 끝 -->
+
+      <!-- 🔹 오른쪽: 합계 결과 -->
+      <div class="boss-result">
+      <div id="selected-bosses" class="selected-bosses"></div>
+        <h3>💰 총합 결과</h3>
+        <p id="total-sum">0 메소</p>
+      </div>
+
+    </div><!-- boss-flex 끝 -->
+  </div>
+</div>
+    
+
+
+ 
+
+    <!-- ⭐ 쌀값 시세 섹션 -->
+<div id="meso-section" class="tab-content">
+    <h3 style="margin-top:20px;">메소 시세 그래프</h3>
+
+    <!-- 서버 선택 버튼 -->
+    <div class="server-multi-group mt-2">
+        <span class="me-2 text-light">서버 선택 (최대 2개):</span>
+
+        <button class="server-btn" data-server="루나">루나</button>
+        <button class="server-btn" data-server="RED">RED</button>
+        <button class="server-btn" data-server="노바">노바</button>
+        <button class="server-btn" data-server="에오스">에오스</button>
+        <button class="server-btn" data-server="헬리오스">헬리오스</button>
+        <button class="server-btn" data-server="베라">베라</button>
+        <button class="server-btn" data-server="스카니아">스카니아</button>
+        <button class="server-btn" data-server="아케인">아케인</button>
+        <button class="server-btn" data-server="엘리시움">엘리시움</button>
+        <button class="server-btn" data-server="오로라">오로라</button>
+        <button class="server-btn" data-server="유니온">유니온</button>
+        <button class="server-btn" data-server="이노시스">이노시스</button>
+        <button class="server-btn" data-server="제니스">제니스</button>
+        <button class="server-btn" data-server="크로아">크로아</button>
+    </div>
+
+    <!-- 데이터 타입 선택 (어둠의 경로 / 메소마켓) -->
+    <div class="meso-type-group mt-3">
+        <button class="meso-type-btn active" data-type="auto">어둠의 경로</button>
+        <button class="meso-type-btn" data-type="manual">메소마켓</button>
+    </div>
+
+    <!-- 상승/하락 표시 -->
+    <div id="changeLabel" style="margin-top:12px; font-size:18px;"></div>
+
+    <!-- 최근 N일 버튼 -->
+    <div class="meso-filter-group mt-2">
+        <button class="meso-filter-btn active" data-days="7">최근 7일</button>
+        <button class="meso-filter-btn" data-days="30">최근 30일</button>
+        <button class="meso-filter-btn" data-days="all">전체</button>
+    </div>
+
+    <canvas id="mesoChart" style="margin-top:20px;" height="110"></canvas>
+</div>
+
+
+  </div> <!-- container -->
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	
+	<!-- 5차 6차 스킬 관련 스크립트 -->
+	<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const t = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    t.forEach(el => new bootstrap.Tooltip(el));
+  });
+</script>
+
+
+
+<!-- 유니온 보드 관련 스크립트  -->
+<script>
+(function(){
+  const board=document.getElementById('unionBoard');
+  const dataEl=document.getElementById('unionData');
+  if(!board||!dataEl)return;
+
+  let unionData;
+  try{ unionData=JSON.parse((dataEl.textContent||'').trim()); }
+  catch(e){ console.error("JSON parse error",e); return; }
+
+  const X_MIN=-11,X_MAX=10,Y_MIN=-9,Y_MAX=10;
+  const COLS=X_MAX-X_MIN+1,ROWS=Y_MAX-Y_MIN+1;
+  const CELL=22,GAP=2,PAD=10,STEP=CELL+GAP;
+
+  const toGrid=(x,y)=>{const col=x-X_MIN,row=Y_MAX-y;if(row<0||row>=ROWS||col<0||col>=COLS)return null;return{row,col};};
+  const toPixelCenter=(x,y)=>{const col=x-X_MIN,row=Y_MAX-y;return{left:PAD+col*STEP+CELL/2,top:PAD+row*STEP+CELL/2};};
+
+  // === 1️⃣ 기본 셀 ===
+  const cells=[];
+  for(let r=0;r<ROWS;r++){
+    const row=[];
+    for(let c=0;c<COLS;c++){
+      const d=document.createElement('div');
+      d.className='union-cell';
+      board.appendChild(d);
+      row.push(d);
+    }
+    cells.push(row);
+  }
+
+  // === 2️⃣ 점령된 칸 ===
+  const useNo=Number(unionData?.use_preset_no||0);
+  const preset=(useNo>=1&&useNo<=5&&unionData['union_raider_preset_'+useNo])
+    ?unionData['union_raider_preset_'+useNo]:unionData;
+  const blocks=Array.isArray(preset?.union_block)?preset.union_block:[];
+  blocks.forEach(b=>{
+    (b.block_position||[]).forEach(p=>{
+      const g=toGrid(+p.x,+p.y);
+      if(g)cells[g.row][g.col].classList.add('filled');
+    });
+  });
+
+  // === 3️⃣ 축 + 중앙 박스 ===
+  const col0=0-X_MIN,row0=Y_MAX-0;
+  const v=document.createElement('div');v.className='union-axis v';
+  v.style.left=(PAD+col0*STEP-2)+'px';board.appendChild(v);
+  const h=document.createElement('div');h.className='union-axis h';
+  h.style.top=(PAD+row0*STEP-2)+'px';board.appendChild(h);
+
+  const BOX_W=12,BOX_H=10;
+  const box=document.createElement('div');
+  box.className='union-corebox';
+  Object.assign(box.style,{
+    left:(PAD+(col0-BOX_W/2)*STEP)+'px',
+    top:(PAD+(row0-BOX_H/2)*STEP)+'px',
+    width:(BOX_W*CELL+(BOX_W-1)*GAP)+'px',
+    height:(BOX_H*CELL+(BOX_H-1)*GAP)+'px'
+  });
+  board.appendChild(box);
+
+  // === 4️⃣ 지그재그 대각선 경계 ===
+  const innerW=COLS*CELL+(COLS-1)*GAP,innerH=ROWS*CELL+(ROWS-1)*GAP;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.classList.add('union-diag');
+  svg.setAttribute('width',innerW);
+  svg.setAttribute('height',innerH);
+  board.appendChild(svg);
+  const P=(i,j)=>[i*STEP-GAP/2,j*STEP-GAP/2];
+  const stair=(i0,j0,i1,j1,dx,dy)=>{
+    const pts=[P(i0,j0)];
+    let i=i0,j=j0;
+    while((dx>0?i<i1:i>i1)||(dy>0?j<j1:j>j1)){
+      if(dx>0?i<i1:i>i1){i+=dx;pts.push(P(i,j));}
+      if(dy>0?j<j1:j>j1){j+=dy;pts.push(P(i,j));}
+    }
+    return pts;
+  };
+  [stair(0,0,col0,row0,+1,+1),
+   stair(COLS,0,col0,row0,-1,+1),
+   stair(0,ROWS,col0,row0,+1,-1),
+   stair(COLS,ROWS,col0,row0,-1,-1)]
+   .forEach(pts=>{
+     const pl=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+     pl.setAttribute('points',pts.map(([x,y])=>`${x},${y}`).join(' '));
+     svg.appendChild(pl);
+   });
+
+  // === 5️⃣ 라벨 생성 함수 ===
+  const addLabel=(text,x,y,cls='')=>{
+    const {left,top}=toPixelCenter(x,y);
+    const el=document.createElement('div');
+    el.className='union-label '+cls;
+    el.textContent=text;
+    el.style.left=left+'px';
+    el.style.top=top+'px';
+    board.appendChild(el);
+  };
+  const addLabelML=(text,x,y,cls='')=>{
+    const {left,top}=toPixelCenter(x,y);
+    const el=document.createElement('div');
+    el.className='union-label multiline '+cls;
+    el.textContent=text;
+    el.style.left=left+'px';
+    el.style.top=top+'px';
+    board.appendChild(el);
+  };
+
+  // === 6️⃣ 외곽 라벨 ===
+  addLabel('상태이상내성', -4,9,'small');
+  addLabel('획득경험치',4,9,'small');
+  addLabelML('크리티컬\n데미지',-9,5,'small');
+  addLabelML('크리티컬\n확률',8,5,'small');
+  addLabel('방어율무시',-9,-2,'small');
+  addLabel('보스데미지',8,-2,'small');
+  addLabel('버프지속시간',-4,-8,'small');
+  addLabel('일반데미지',4,-8,'small');
+
+  // === 7️⃣ 중앙 스탯 (API union_inner_stat 반영) ===
+  const posMap={
+    0:{x:-2,y:4},    // DEX
+    1:{x:1,y:4},     // 마력
+    2:{x:4,y:2},     // 공격력
+    3:{x:4,y:-1},    // INT
+    4:{x:1,y:-3},    // MP
+    5:{x:-2,y:-3},   // LUK
+    6:{x:-5,y:-1},   // HP
+    7:{x:-5,y:2}     // STR
+  };
+
+  const innerStats = unionData?.union_inner_stat || [];
+  innerStats.forEach(stat=>{
+    const id = Number(stat.stat_field_id);
+    const name = (stat.stat_field_effect || '').replace(/^유니온\s*/, '');
+    const pos = posMap[id];
+    if(pos) addLabel(name,pos.x,pos.y,'small');
+  });
+
+  // === 8️⃣ 우측 스탯 목록 표시 ===
+  const memberList = document.getElementById('unionMemberStat');
+  const occList = document.getElementById('unionOccupiedStat');
+
+  const memberStats = preset?.union_raider_stat || [];
+  const occupiedStats = preset?.union_occupied_stat || [];
+
+  if (memberList) {
+    memberStats.forEach(s => {
+      const li = document.createElement('li');
+      li.textContent = s;
+      memberList.appendChild(li);
+    });
+  }
+
+  if (occList) {
+    occupiedStats.forEach(s => {
+      const li = document.createElement('li');
+      li.textContent = s;
+      occList.appendChild(li);
+    });
+  }
+
+})();
+</script>
+
+
+<!-- 탭 전환 스크립트 -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const tabs = document.querySelectorAll('.tab-btn');
+  const contents = document.querySelectorAll('.tab-content');
+		
+  if (tabs.length === 0) return;
+
+  
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      // 모든 탭 비활성화
+      tabs.forEach(t => t.classList.remove('active'));
+      contents.forEach(c => c.classList.remove('active'));
+
+      // 선택된 탭만 활성화
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.target).classList.add('active');
+    });
+  });
+
+  // ✅ 기본 탭 (스탯/장비) 자동 활성화
+  document.querySelector('.tab-btn[data-target="stat-section"]').click();
+});
+</script>
+
+
+<!-- 보스섹션 js -->
+<!-- ✅ 보스섹션 JS 전체 통합버전 (가격 표시도 실시간 반영) -->
+<!-- ✅ 보스섹션 JS 전체 통합버전 (가격 표시 + 보스 이미지 실시간 반영) -->
+<!-- ✅ 보스섹션 JS 전체 통합버전 (가격 표시 + 보스 이미지 실시간 반영 + 난이도 변경 기능 추가) -->
+<script th:if="${character != null}" th:inline="javascript">
+document.addEventListener("DOMContentLoaded", function() {
+
+  // ★★ 추가: 보스 섹션이 아예 없으면 전체 스크립트 종료 (HOME 화면)
+  if (!document.querySelector(".boss-section")) {
+      console.log("HOME 화면 - 보스 스크립트 비활성화 OK");
+      return;
+  }
+  // ★★ 추가 끝
+
+  const titles = document.querySelectorAll(".boss-section-title");
+  const checkboxes = document.querySelectorAll(".boss-check");
+  const totalDisplay = document.getElementById("total-sum");
+
+  /* ✅ 1️⃣ 전투력값 (API에서 받아오는 값으로 교체) */
+  const powerRaw = `[[${character.combatPower}]]`;
+  const powerClean = powerRaw.replace(/[^\d]/g, "");
+  const userPower = parseInt(powerClean || "0", 10);
+
+  /* ……………………………………………………………………………………  
+     (여기부터 너가 보낸 코드 그대로 — 단 1글자도 안 건드림)
+     …………………………………………………………………………………… */
+
+  const autoSelectRules = [
+    { min: 5000000, max: 10000000, bosses: ["카오스 자쿰","하드 매그너스","하드 힐라","카오스 파풀라투스","카오스 피에르","카오스 반반","카오스 블러디퀸","카오스 벨룸","카오스 핑크빈","노멀 시그너스","노멀 스우","노멀 데미안"] },
+    { min: 10000000, max: 15000000, bosses: ["카오스 자쿰","하드 매그너스","카오스 파풀라투스","카오스 피에르","카오스 반반","카오스 블러디퀸","카오스 벨룸","카오스 핑크빈","노멀 시그너스","노멀 스우","노멀 데미안","노멀 가디언 엔젤 슬라임"] },
+    { min: 15000000, max: 20000000, bosses: ["카오스 자쿰","하드 매그너스","카오스 파풀라투스","카오스 피에르","카오스 반반","카오스 블러디퀸","카오스 벨룸","노멀 시그너스","노멀 스우","노멀 데미안","노멀 가디언 엔젤 슬라임","이지 루시드"] },
+    { min: 20000000, max: 30000000, bosses: ["카오스 자쿰","하드 매그너스","카오스 파풀라투스","카오스 피에르","카오스 반반","카오스 블러디퀸","카오스 벨룸","노멀 스우","노멀 데미안","노멀 가디언 엔젤 슬라임","이지 루시드","이지 윌"] },
+    { min: 30000000, max: 50000000, bosses: ["하드 매그너스","카오스 파풀라투스","카오스 블러디퀸","카오스 벨룸","하드 스우","하드 데미안","노멀 가디언 엔젤 슬라임","노멀 루시드","노멀 윌","노멀 더스크","노멀 듄켈","노멀 진힐라"] },
+    { min: 50000000, max: 100000000, bosses: ["하드 매그너스","카오스 파풀라투스","카오스 블러디퀸","카오스 벨룸","하드스우","하드 데미안","카오스 가디언 엔젤 슬라임","하드 루시드","하드 윌","카오스 더스크","하드 진힐라","하드 듄켈"] },
+    { min: 100000000, max: 150000000, bosses: ["카오스 파풀라투스","하드 스우","하드 데미안","카오스 가디언 엔젤 슬라임","하드 루시드","하드 윌","카오스 더스크","하드 진힐라","하드 듄켈","하드 선택받은 세렌","이지 감시자 칼로스","이지 최초의 대적자"] },
+    { min: 150000000, max: 300000000, bosses: ["하드 스우","하드 데미안","카오스 가디언 엔젤 슬라임","하드 루시드","하드 윌","카오스 더스크","하드 진힐라","하드 듄켈","하드 선택받은 세렌","노멀 감시자 칼로스","노멀 최초의 대적자","이지 카링"] },
+    { min: 300000000, max: 500000000, bosses: ["익스트림 스우","노멀 감시자 칼로스","하드 선택받은 세렌","노멀 최초의 대적자","이지 카링","하드 진힐라","하드 듄켈","카오스 더스크","하드 윌","카오스 가디언 엔젤 슬라임","하드 루시드","하드 데미안"] },
+  ];
+
+  if (userPower < 500000000) {
+    const matchedRule = autoSelectRules.find(rule => userPower >= rule.min && userPower < rule.max);
+    if (matchedRule) {
+      let weeklySelected = 0;
+
+      checkboxes.forEach(box => {
+        const row = box.closest("tr");
+        const sectionTitle = (box.closest(".boss-section")?.querySelector(".boss-section-title")?.textContent || "")
+          .normalize("NFC")
+          .replace(/\s+/g, '')
+          .replace(/\r?\n/g, '')
+          .trim();
+
+        if (!/주간?보스?/.test(sectionTitle)) return;
+
+        const diffSelect = row.querySelector(".difficulty-select");
+        const bossName = row.children[1].textContent.replace(/\s+/g, '').trim();
+        
+        const normalize = s =>
+          s
+            ? s.normalize("NFC").replace(/\s+/g, '').replace(/\r?\n/g, '').trim()
+            : '';
+
+        const matched = matchedRule.bosses.find(name => {
+          const cleanRule = normalize(name);
+          const cleanTarget = normalize((diffSelect?.value || '') + bossName);
+          const boss = bossName.replace(/\s+/g, '');
+
+          if (boss.includes("힐라")) {
+            if (boss.includes("진힐라")) {
+              if (!cleanRule.includes("진힐라")) return false;
+            } 
+            else {
+              if (cleanRule.includes("진힐라")) return false;
+            }
+          }
+
+          if (cleanRule === cleanTarget || cleanRule.includes(bossName.replace(/\s+/g, ''))) {
+            console.log("cleanRule : " + cleanRule);
+            console.log("cleanTarget : " + cleanTarget);
+            console.log("bossName : " + bossName);
+          }
+
+          return cleanRule === cleanTarget || cleanRule.includes(bossName.replace(/\s+/g, ''));
+        });
+      
+        if (matched && weeklySelected < 12) {
+          const [ruleDiffKor, ruleBoss] = matched.split(" ");
+          const ruleDiffFixed = ruleDiffKor?.trim();
+
+          if (diffSelect && ruleDiffFixed) diffSelect.value = ruleDiffFixed;
+          box.checked = true;
+          weeklySelected++;
+        }
+
+        console.log(`⛏ ${sectionTitle} / ${diffSelect?.value || ''} ${bossName} → ${matched ? '✅체크됨' : '❌패스'}`);
+      });
+    }
+  }
+
+  titles.forEach(title => {
+    title.addEventListener("click", () => {
+      const section = title.parentElement;
+      section.classList.toggle("open");
+      title.classList.toggle("active");
+    });
+  });
+
+  checkboxes.forEach(box => box.addEventListener("change", updateTotal));
+  document.querySelectorAll(".party-size").forEach(sel =>
+    sel.addEventListener("change", updateTotal)
+  );
+
+  const bossPriceTable = {
+    "시그너스": { 이지: 4550000, 노멀: 7500000 },
+    "스우": { 노멀: 17600000, 하드: 54200000, 익스트림: 604000000 },
+    "데미안": { 노멀: 18400000, 하드: 51500000 },
+    "가디언 엔젤 슬라임": { 노멀: 26800000, 카오스: 79100000 },
+    "루시드": { 이지: 31400000, 노멀: 37500000, 하드: 66200000 },
+    "윌": { 이지: 34000000, 노멀: 43300000, 하드: 81200000 },
+    "더스크": { 노멀: 46300000, 카오스: 73500000 },
+    "듄켈": { 노멀: 50000000, 하드: 99400000 },
+    "진힐라": { 노멀: 74900000, 하드: 112000000 },
+    "선택받은 세렌": { 노멀: 266000000, 하드: 396000000, 익스트림: 3150000000 },
+    "감시자 칼로스": { 이지: 311000000, 노멀: 561000000, 카오스: 1340000000, 익스트림: 4320000000 },
+    "최초의 대적자": { 이지: 324000000, 노멀: 589000000, 하드: 1510000000, 익스트림: 4960000000 },
+    "카링": { 이지: 419000000, 노말: 714000000, 하드: 1830000000, 익스트림: 5670000000 },
+    "림보": { 노말: 1080000000, 하드: 2510000000 },
+    "발드릭스": { 노말: 1440000000, 하드: 3240000000 }
+  };
+
+  document.querySelectorAll(".difficulty-select").forEach(sel =>
+    sel.addEventListener("change", function() {
+      const row = sel.closest("tr");
+      const bossName = row.children[1].textContent.trim();
+      const difficulty = sel.value;
+      const priceCell = row.querySelector(".price");
+
+      if (bossPriceTable[bossName] && bossPriceTable[bossName][difficulty]) {
+        const newPrice = bossPriceTable[bossName][difficulty];
+        priceCell.textContent = newPrice.toLocaleString();
+        priceCell.setAttribute("data-base-price", newPrice);
+      }
+      updateTotal();
+    })
+  );
+
+  function updateTotal() {
+    let sum = 0;
+    let weeklyCount = 0;
+
+    checkboxes.forEach(box => {
+      const row = box.closest("tr");
+      const priceCell = row.querySelector(".price");
+      const sectionTitle = row.closest(".boss-section")?.querySelector(".boss-section-title")?.textContent.trim();
+      if (!priceCell) return;
+
+      if (!priceCell.getAttribute("data-base-price")) {
+        const original = priceCell.textContent.replace(/,/g, '');
+        priceCell.setAttribute("data-base-price", original);
+      }
+
+      const basePrice = parseInt(priceCell.getAttribute("data-base-price"));
+      let finalPrice = basePrice;
+
+      if (sectionTitle === "주간 보스" || sectionTitle === "월간 보스") {
+        const partySelect = row.querySelector(".party-size");
+        const members = parseInt(partySelect?.value || "1", 10);
+        finalPrice = Math.floor(basePrice / members);
+        priceCell.textContent = finalPrice.toLocaleString();
+      } else {
+        priceCell.textContent = basePrice.toLocaleString();
+      }
+
+      if (box.checked) {
+        if (sectionTitle === "주간 보스") weeklyCount++;
+        sum += finalPrice;
+      }
+    });
+
+    if (weeklyCount > 12) {
+      alert("⚠️ 주간 보스는 최대 12개까지만 선택 가능합니다!");
+      const lastChecked = [...checkboxes].reverse().find(box =>
+        box.checked &&
+        box.closest(".boss-section")?.querySelector(".boss-section-title")?.textContent.trim() === "주간 보스"
+      );
+      if (lastChecked) lastChecked.checked = false;
+      updateTotal();
+      return;
+    }
+
+    totalDisplay.textContent = sum.toLocaleString() + " 메소";
+
+    const selectedContainer = document.getElementById("selected-bosses");
+    selectedContainer.innerHTML = "";
+
+    checkboxes.forEach(box => {
+      if (box.checked) {
+        const row = box.closest("tr");
+        const bossName = row.children[1].textContent.trim();
+        const difficulty = row.querySelector(".difficulty-select")?.value || row.children[0].textContent.trim();
+
+        const bossImgMap = {
+          "반반": "BanBan","블러디퀸": "BloodyQueen","선택받은 세렌": "ChosenSeren","시그너스": "Cygnus","데미안": "Damien",
+          "더스크": "GiantMonsterGloom","듄켈": "GuardCaptainDarknell","가디언 엔젤 슬라임": "GuardianAngelSlime",
+          "힐라": "Hilla","카링": "Kaling","감시자 칼로스": "KalostheGuardian","림보": "Limbo","스우": "Lotus",
+          "루시드": "Lucid","매그너스": "Magnus","파풀라투스": "Papulatus","피에르": "Pierre","핑크빈": "PinkBean",
+          "최초의 대적자": "TheFirstAdversary","벨룸": "Vellum","진힐라": "VerusHilla","윌": "Will","자쿰": "Zakum",
+          "발드릭스": "Baldrix"
+        };
+
+        const fileName = bossImgMap[bossName] || bossName.replace(/\s+/g, '');
+        const imgSrc = `/Boss/${fileName}.png`;
+
+        const bossDiv = document.createElement("div");
+        bossDiv.className = "selected-boss";
+        bossDiv.innerHTML = `
+          <img src="${imgSrc}" alt="${bossName}" onerror="this.src='/Boss/default.png'">
+          <span class="difficulty">${difficulty}</span>
+        `;
+        selectedContainer.appendChild(bossDiv);
+      }
+    });
+  }
+
+  updateTotal();
+});
+</script>
+
+
+
+<!-- 메소 섹션 -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- 메소 섹션 -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    /** ------------------------------------------------
+     *  1) 홈 화면에서는 .server-btn 자체가 없음
+     *     → 메소 스크립트를 실행시키면 무조건 오류 발생
+     *     → 여기서 즉시 종료 (다른 스크립트엔 영향 없음)
+     * ------------------------------------------------*/
+    const serverBtns = document.querySelectorAll(".server-btn");
+    if (serverBtns.length === 0) {
+        console.log("HOME 화면 — 메소 스크립트 자동 비활성화 OK");
+        return;
+    }
+
+    /** ------------------------------------------------
+     *  2) 메소 차트 초기 변수
+     * ------------------------------------------------*/
+    let selectedServers = [];
+    let selectedType = "auto";   
+    let selectedDays = "7";      
+    let chart = null;
+
+
+    /** ------------------------------------------------
+     *  3) 서버 버튼 선택 (최대 2개)
+     * ------------------------------------------------*/
+    serverBtns.forEach(btn => {
+        btn.addEventListener("click", function () {
+            const server = this.dataset.server;
+
+            if (selectedServers.includes(server)) {
+                selectedServers = selectedServers.filter(s => s !== server);
+                this.classList.remove("active");
+            } else {
+                if (selectedServers.length >= 2) return;
+                selectedServers.push(server);
+                this.classList.add("active");
+            }
+
+            refreshChart();
+        });
+    });
+
+
+    /** ------------------------------------------------
+     *  4) auto/manual 선택 버튼
+     * ------------------------------------------------*/
+    document.querySelectorAll(".meso-type-btn").forEach(btn => {
+        btn.addEventListener("click", function () {
+
+            document.querySelectorAll(".meso-type-btn").forEach(b => b.classList.remove("active"));
+            this.classList.add("active");
+
+            selectedType = this.dataset.type;
+
+            refreshChart();
+        });
+    });
+
+
+    /** ------------------------------------------------
+     *  5) 최근 N일 필터
+     * ------------------------------------------------*/
+    document.querySelectorAll(".meso-filter-btn").forEach(btn => {
+        btn.addEventListener("click", function () {
+
+            document.querySelectorAll(".meso-filter-btn").forEach(b => b.classList.remove("active"));
+            this.classList.add("active");
+
+            selectedDays = this.dataset.days;
+
+            refreshChart();
+        });
+    });
+
+
+    /** ------------------------------------------------
+     *  6) 서버 데이터 로딩 → 차트 호출
+     * ------------------------------------------------*/
+    async function refreshChart() {
+
+        if (selectedServers.length === 0) return;
+
+        const loadList = [];
+
+        for (const server of selectedServers) {
+            const json = await fetch(`/meso/data?server=${server}`).then(r => r.json());
+            const rawData = (selectedType === "auto") ? json.auto : json.manual;
+
+            loadList.push({
+                name: server,
+                data: rawData
+            });
+        }
+
+        drawChart(loadList);
+    }
+
+
+    /** ------------------------------------------------
+     *  7) 차트 그리기
+     * ------------------------------------------------*/
+    function drawChart(serverDataList) {
+
+        if (chart) chart.destroy();
+
+        let labels = serverDataList[0].data.map(v => v.recordDate);
+
+        let datasets = serverDataList.map((srv, i) => ({
+            label: `${srv.name} (${selectedType === "auto" ? "어둠의 경로" : "메소마켓"})`,
+            data: srv.data.map(v => v.mesoPrice),
+            borderColor: i === 0 ? "#ffd700" : "#4fd1ff",
+            borderWidth: 2,
+            tension: 0
+        }));
+
+        // 🔥 필터 적용
+        if (selectedDays !== "all") {
+            const cut = labels.length - Number(selectedDays);
+            labels = labels.slice(cut);
+            datasets = datasets.map(ds => ({
+                ...ds,
+                data: ds.data.slice(cut)
+            }));
+        }
+
+        chart = new Chart(document.getElementById("mesoChart"), {
+            type: "line",
+            data: { labels, datasets },
+            options: {
+                plugins: { legend: { labels: { color: "white" } }},
+                scales: {
+                    x: { ticks: { color: "white" }},
+                    y: { ticks: { color: "white" }}
+                }
+            }
+        });
+
+        updateDiff(datasets[0].data);
+    }
+
+
+    /** ------------------------------------------------
+     *  8) 상승/하락 라벨 업데이트
+     * ------------------------------------------------*/
+    function updateDiff(priceList) {
+
+        const label = document.getElementById("changeLabel");
+        if (priceList.length < 2) return;
+
+        const diff = priceList[priceList.length - 1] - priceList[0];
+
+        if (diff > 0)
+            label.innerHTML = `<span style='color:#ff6b6b;'>🔼 +${diff}원 상승</span>`;
+        else if (diff < 0)
+            label.innerHTML = `<span style='color:#4eff8b;'>🔽 ${diff}원 하락</span>`;
+        else
+            label.innerHTML = `<span style='color:#ccc;'>변동 없음</span>`;
+    }
+
+});
+</script>
+
+
+
+
+
+
+
+<!-- 🔥 ARC/AUT/주스탯 합계 계산 스크립트 -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const cards = document.querySelectorAll(".symbol-card");
+
+    let arcForce = 0;
+    let autForce = 0;
+
+    let arcStat = 0;
+    let autStat = 0;
+
+    cards.forEach(card => {
+        const nameTag = card.querySelector("p"); // 심볼 이름
+        if (!nameTag) return;
+
+        const name = nameTag.innerText;
+        const spans = [...card.querySelectorAll("span")];
+
+        let isArc = name.includes("아케인");
+        let isAut = name.includes("어센틱");
+
+        spans.forEach(s => {
+            const txt = s.innerText;
+
+            // ARC / AUT 포스
+            if (txt.startsWith("ARC")) {
+                arcForce += parseInt(txt.split(":")[1]);
+            }
+            if (txt.startsWith("AUT")) {
+                autForce += parseInt(txt.split(":")[1]);
+            }
+
+            // 주스탯 처리 (STR/DEX/INT/LUK/HP)
+            if (txt.startsWith("STR") || txt.startsWith("DEX") ||
+                txt.startsWith("INT") || txt.startsWith("LUK") ||
+                txt.startsWith("HP")) {
+
+                const val = parseInt(txt.split(":")[1]);
+
+                if (isArc) arcStat += val;
+                if (isAut) autStat += val;
+            }
+        });
+    });
+
+    // ✔ 결과 표시
+    const summary = document.getElementById("symbolSummary");
+    if (summary) {
+        summary.innerHTML = `
+            <div class="mt-3 text-center">
+                <span class="text-warning">ARC: ${arcForce}</span>
+                <span class="text-warning">주스탯: ${arcStat}</span> ｜ 
+                <span class="text-warning">AUT: ${autForce}</span> 
+                <span class="text-warning">주스탯: ${autStat}</span>
+            </div>
+        `;
+    }
+});
+</script>
+
+
+        
+</body>
+</html>
+            
